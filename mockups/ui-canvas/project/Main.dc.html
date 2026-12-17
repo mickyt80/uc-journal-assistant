@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Messages to review – UC journal assistant</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+a{color:#1d70b8;text-decoration:underline;text-underline-offset:.1578em;text-decoration-thickness:max(1px,.0625rem)}
+a:hover{color:#003078;text-decoration-thickness:max(3px,.1875rem)}
+a:focus,button:focus,input:focus,select:focus{outline:3px solid transparent;background:#ffdd00;color:#0b0c0c;box-shadow:0 -2px #ffdd00,0 4px #0b0c0c;text-decoration:none}
+.t{border-collapse:separate;border-spacing:0;overflow:clip}
+.t th,.t td{border-bottom:1px solid #b1b4b6;padding:10px 20px 10px 0;text-align:left;vertical-align:top}
+.t th:last-child,.t td:last-child{padding-right:0}
+</style>
+</helmet>
+<div style="font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; color: #0b0c0c; background: #ffffff; font-size: 19px; line-height: 1.32; min-height: 100vh">
+  <a href="#main-content" style="position: absolute; left: -9999px">Skip to main content</a>
+  <div style="background: #f4f8fb; border-bottom: 1px solid #8eb8dc">
+    <div style="max-width: 960px; margin: 0 auto; padding: 0 30px; display: flex; flex-wrap: wrap; align-items: center; gap: 0 30px">
+      <a href="Main.dc.html" style="color: #0b0c0c; text-decoration: none; font-weight: 700; padding: 15px 0">UC journal assistant</a>
+      <nav aria-label="Menu" style="display: flex; flex-wrap: wrap; gap: 0 30px; flex: 1 1 auto">
+        <a href="Main.dc.html" aria-current="page" style="color: #0b0c0c; text-decoration: none; font-weight: 700; padding: 15px 0 11px; border-bottom: 4px solid #1d70b8">Queue</a>
+        <a href="#" style="padding: 15px 0">Metrics</a>
+      </nav>
+      <p style="margin: 0; font-size: 16px; padding: 15px 0">Case manager: Sam Ridley <a href="#">(change)</a></p>
+    </div>
+  </div>
+  <div style="max-width: 960px; margin: 0 auto; padding: 0 30px">
+    <div style="padding: 10px 0; border-bottom: 1px solid #b1b4b6; font-size: 16px; display: flex; gap: 10px; align-items: baseline">
+      <strong style="display: inline-block; padding: 2px 8px 3px; background: #bbd4ea; color: #0c2d4a; font-weight: 400">Prototype</strong>
+      <span>Sample data only. This is a training project, not a government service.</span>
+    </div>
+    <main id="main-content" style="padding: 40px 0 60px">
+      <div role="region" aria-labelledby="ok-title" style="border: 5px solid #00703c; margin-bottom: 40px">
+        <h2 id="ok-title" style="margin: 0; padding: 2px 15px 5px; background: #00703c; color: #ffffff; font-size: 19px">Success</h2>
+        <div style="padding: 20px 15px">
+          <p style="margin: 0; font-size: 24px; font-weight: 700; line-height: 1.25">Reply posted for message 37 (Quin Ellery)</p>
+        </div>
+      </div>
+      <h1 style="margin: 0 0 30px; font-size: 48px; line-height: 1.04; font-weight: 700">Messages to review</h1>
+      <form style="display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-end; margin-bottom: 30px">
+        <div style="display: flex; flex-direction: column; gap: 5px">
+          <label for="status" style="font-weight: 700">Status</label>
+          <select id="status" style="font: inherit; height: 40px; padding: 5px; border: 2px solid #0b0c0c; min-width: 220px; background: #ffffff">
+            <option>All statuses</option><option>Awaiting approval</option><option>With a person</option><option>Failed</option><option>Processing</option>
+          </select>
+        </div>
+        <label style="display: flex; align-items: center; gap: 10px; height: 44px">
+          <input type="checkbox" style="width: 24px; height: 24px; margin: 0; accent-color: #0b0c0c"> Vulnerable only
+        </label>
+        <button type="button" style="font: inherit; background: #f3f2f1; color: #0b0c0c; border: 2px solid transparent; box-shadow: 0 2px 0 #929191; padding: 8px 10px 7px">Apply filters</button>
+        <button type="button" style="font: inherit; background: #f3f2f1; color: #0b0c0c; border: 2px solid transparent; box-shadow: 0 2px 0 #929191; padding: 8px 10px 7px; margin-left: auto">Refresh</button>
+      </form>
+      <div style="overflow-x: auto">
+      <table class="t" style="width: 100%; min-width: 760px">
+        <caption style="text-align: left; font-size: 24px; font-weight: 700; margin-bottom: 15px">7 messages, vulnerable first, then the longest waiting</caption>
+        <thead>
+          <tr>
+            <th scope="col" style="width: 22%">Claimant</th>
+            <th scope="col" style="width: 15%">Vulnerable</th>
+            <th scope="col" style="width: 22%">Issues</th>
+            <th scope="col" style="width: 20%">Status</th>
+            <th scope="col" style="width: 21%">Waiting</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <th scope="row" style="font-weight: 400"><a href="Message.dc.html">Dana Fairley</a></th>
+            <td><strong style="display: inline-block; padding: 2px 8px 3px; background: #f4cdc6; color: #2a0b06; font-size: 16px; font-weight: 400">Vulnerable</strong></td>
+            <td><strong style="display: inline-block; padding: 2px 8px 3px; background: #bbd4ea; color: #0c2d4a; font-size: 16px; font-weight: 400">Payment</strong></td>
+            <td><strong style="display: inline-block; padding: 2px 8px 3px; background: #e8f1f8; color: #0c2d4a; font-size: 16px; font-weight: 400">Awaiting approval</strong></td>
+            <td>3 hours 40 minutes</td>
+          </tr>
+          <tr>
+            <th scope="row" style="font-weight: 400"><a href="Handoff.dc.html">Lou Ashby</a></th>
+            <td><strong style="display: inline-block; padding: 2px 8px 3px; background: #f4cdc6; color: #2a0b06; font-size: 16px; font-weight: 400">Vulnerable</strong></td>
+            <td><strong style="display: inline-block; padding: 2px 8px 3px; background: #e5e6e7; color: #282d30; font-size: 16px; font-weight: 400">Other</strong></td>
+            <td><strong style="display: inline-block; padding: 2px 8px 3px; background: #fcd6c3; color: #6e3619; font-size: 16px; font-weight: 400">With a person</strong></td>
+            <td>2 hours 5 minutes</td>
+          </tr>
+          <tr>
+            <th scope="row" style="font-weight: 400"><a href="Message.dc.html">Alex Marlow</a></th>
+            <td><br></td>
+            <td><span style="display: flex; flex-wrap: wrap; gap: 5px"><strong style="display: inline-block; padding: 2px 8px 3px; background: #bbd4ea; color: #0c2d4a; font-size: 16px; font-weight: 400">Payment</strong><strong style="display: inline-block; padding: 2px 8px 3px; background: #efdfed; color: #491644; font-size: 16px; font-weight: 400">Rent</strong></span></td>
+            <td><strong style="display: inline-block; padding: 2px 8px 3px; background: #e8f1f8; color: #0c2d4a; font-size: 16px; font-weight: 400">Awaiting approval</strong></td>
+            <td>4 hours 10 minutes</td>
+          </tr>
+          <tr>
+            <th scope="row" style="font-weight: 400"><a href="Message.dc.html">Cal Penrose</a></th>
+            <td><br></td>
+            <td><strong style="display: inline-block; padding: 2px 8px 3px; background: #bbd4ea; color: #0c2d4a; font-size: 16px; font-weight: 400">Payment</strong></td>
+            <td><strong style="display: inline-block; padding: 2px 8px 3px; background: #e8f1f8; color: #0c2d4a; font-size: 16px; font-weight: 400">Awaiting approval</strong></td>
+            <td>1 hour 50 minutes</td>
+          </tr>
+          <tr>
+            <th scope="row" style="font-weight: 400"><a href="Handoff.dc.html">Fen Oakes</a></th>
+            <td><br></td>
+            <td><strong style="display: inline-block; padding: 2px 8px 3px; background: #d4ecea; color: #10403c; font-size: 16px; font-weight: 400">Health</strong></td>
+            <td><strong style="display: inline-block; padding: 2px 8px 3px; background: #fcd6c3; color: #6e3619; font-size: 16px; font-weight: 400">With a person</strong></td>
+            <td>1 hour 20 minutes</td>
+          </tr>
+          <tr>
+            <th scope="row" style="font-weight: 400"><a href="Handoff.dc.html">Tam Whitby</a></th>
+            <td><br></td>
+            <td><span style="display: flex; flex-wrap: wrap; gap: 5px"><strong style="display: inline-block; padding: 2px 8px 3px; background: #bbd4ea; color: #0c2d4a; font-size: 16px; font-weight: 400">Payment</strong><strong style="display: inline-block; padding: 2px 8px 3px; background: #d4ecea; color: #10403c; font-size: 16px; font-weight: 400">Health</strong></span></td>
+            <td><strong style="display: inline-block; padding: 2px 8px 3px; background: #f4cdc6; color: #2a0b06; font-size: 16px; font-weight: 400">Failed</strong></td>
+            <td>45 minutes</td>
+          </tr>
+          <tr>
+            <th scope="row" style="font-weight: 400">Ivy Calder</th>
+            <td><br></td>
+            <td><strong style="display: inline-block; padding: 2px 8px 3px; background: #efdfed; color: #491644; font-size: 16px; font-weight: 400">Rent</strong></td>
+            <td><strong style="display: inline-block; padding: 2px 8px 3px; background: #e5e6e7; color: #282d30; font-size: 16px; font-weight: 400">Processing</strong></td>
+            <td>2 minutes</td>
+          </tr>
+        </tbody>
+      </table>
+      </div>
+      <p style="margin: 20px 0 0; font-size: 16px; color: #505a5f">Messages that are still processing can't be opened yet. Select Refresh to update the list.</p>
+    </main>
+  </div>
+  <footer style="border-top: 1px solid #b1b4b6; background: #f3f2f1">
+    <div style="max-width: 960px; margin: 0 auto; padding: 25px 30px; font-size: 16px; color: #505a5f">UC journal assistant, a training project. All claimants, messages and amounts are synthetic.</div>
+  </footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":1180}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

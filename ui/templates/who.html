@@ -1,0 +1,23 @@
+{% extends "layout.html" %}
+{%- from "govuk_frontend_jinja/components/radios/macro.html" import govukRadios -%}
+{%- from "govuk_frontend_jinja/components/button/macro.html" import govukButton -%}
+{%- from "govuk_frontend_jinja/components/error-summary/macro.html" import govukErrorSummary -%}
+{% block title %}Who are you?{% endblock %}
+{% block content %}
+<div class="govuk-grid-row">
+  <div class="govuk-grid-column-two-thirds">
+    {% if errors %}{{ govukErrorSummary({"titleText": "There is a problem", "errorList": errors}) }}{% endif %}
+    <form method="post" action="{{ root }}/ui/who" novalidate>
+      <input type="hidden" name="next" value="{{ next_url }}">
+      {{ govukRadios({
+        "idPrefix": "name", "name": "name",
+        "fieldset": {"legend": {"text": "Who are you?", "isPageHeading": true, "classes": "govuk-fieldset__legend--l"}},
+        "hint": {"text": "Your name goes in the audit log when you decide on a reply. There is no real sign-in in this prototype."},
+        "errorMessage": {"text": errors[0].text} if errors else none,
+        "items": items,
+      }) }}
+      {{ govukButton({"text": "Continue"}) }}
+    </form>
+  </div>
+</div>
+{% endblock %}

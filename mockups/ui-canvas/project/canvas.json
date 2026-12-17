@@ -1,0 +1,73 @@
+{
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-12-17T11:30:00Z"
+ },
+ "title": "Case manager screens (GOV.UK Frontend)",
+ "launch": {
+  "view": "canvas"
+ },
+ "pages": [],
+ "boards": {
+  "Main.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1280,
+   "h": 1180,
+   "title": "1. Queue: messages to review",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "Message.dc.html": {
+   "x": 1360,
+   "y": 0,
+   "w": 1280,
+   "h": 2900,
+   "title": "2. Message: review the reply (try Confirm with nothing chosen)",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "Posted.dc.html": {
+   "x": 2720,
+   "y": 0,
+   "w": 1280,
+   "h": 1600,
+   "title": "3. After approval: reply posted",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "Handoff.dc.html": {
+   "x": 4080,
+   "y": 0,
+   "w": 1280,
+   "h": 1850,
+   "title": "4. With a person: vulnerable, injection refused",
+   "expand": "fill",
+   "is_interactive": true
+  }
+ },
+ "order": [
+  "Main.dc.html",
+  "Message.dc.html",
+  "Posted.dc.html",
+  "Handoff.dc.html"
+ ],
+ "notes": {
+  "t1": {
+   "x": 0,
+   "y": -300,
+   "text": "UC journal assistant: case manager screens, GOV.UK Frontend without GOV.UK branding",
+   "kind": "title1",
+   "maxW": 5360
+  },
+  "n1": {
+   "x": -600,
+   "y": 0,
+   "w": 520,
+   "text": "GOV.UK Frontend components (table, tag, summary list, radios, details, notification banner, error summary) and patterns. No GOV.UK header or footer, no crown, no GDS Transport: Arial, service navigation and a phase banner saying it is sample data. All names and figures are synthetic.",
+   "fill": "gray"
+  }
+ },
+ "designSystems": []
+}

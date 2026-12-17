@@ -1,0 +1,72 @@
+{% extends "layout.html" %}
+{%- from "govuk_frontend_jinja/components/notification-banner/macro.html" import govukNotificationBanner -%}
+{%- from "govuk_frontend_jinja/components/checkboxes/macro.html" import govukCheckboxes -%}
+{%- from "govuk_frontend_jinja/components/select/macro.html" import govukSelect -%}
+{%- from "govuk_frontend_jinja/components/button/macro.html" import govukButton -%}
+{%- from "govuk_frontend_jinja/components/tag/macro.html" import govukTag -%}
+{% block title %}Messages to review{% endblock %}
+{% block content %}
+{% if done %}
+  {{ govukNotificationBanner({"type": "success", "text": done}) }}
+{% endif %}
+
+<h1 class="govuk-heading-l">Messages to review</h1>
+
+<form method="get" action="{{ root }}/" novalidate>
+  <div class="govuk-grid-row">
+    <div class="govuk-grid-column-one-third">
+      {{ govukSelect({
+        "id": "status", "name": "status", "label": {"text": "Status"},
+        "items": status_items,
+      }) }}
+    </div>
+    <div class="govuk-grid-column-one-third">
+      {{ govukCheckboxes({
+        "name": "vulnerable_only", "classes": "govuk-checkboxes--small",
+        "fieldset": {"legend": {"text": "Show", "classes": "govuk-fieldset__legend--s"}},
+        "items": [{"value": "true", "text": "Vulnerable only", "checked": vulnerable_only}],
+      }) }}
+    </div>
+  </div>
+  <div class="govuk-button-group">
+    {{ govukButton({"text": "Apply filters", "classes": "govuk-button--secondary"}) }}
+    <a href="{{ root }}{{ request.url.path }}{% if request.url.query %}?{{ request.url.query }}{% endif %}" role="button" draggable="false" class="govuk-button govuk-button--secondary" data-module="govuk-button">Refresh</a>
+  </div>
+</form>
+
+{% if rows %}
+<table class="govuk-table">
+  <caption class="govuk-table__caption govuk-table__caption--m">{{ rows | length }} message{{ "s" if rows | length != 1 }}, vulnerable first, then oldest</caption>
+  <thead class="govuk-table__head">
+    <tr class="govuk-table__row">
+      <th scope="col" class="govuk-table__header">Claimant</th>
+      <th scope="col" class="govuk-table__header">Vulnerable</th>
+      <th scope="col" class="govuk-table__header">Issues</th>
+      <th scope="col" class="govuk-table__header">Status</th>
+      <th scope="col" class="govuk-table__header">Waiting</th>
+    </tr>
+  </thead>
+  <tbody class="govuk-table__body">
+  {% for r in rows %}
+    <tr class="govuk-table__row">
+      <th scope="row" class="govuk-table__header">
+        <a class="govuk-link" href="{{ root }}/ui/messages/{{ r.message_id }}">{{ r.claimant_name }}</a>
+        <span class="govuk-body-s govuk-!-display-block govuk-!-margin-0">Message {{ r.message_id }}</span>
+      </th>
+      <td class="govuk-table__cell">{% if r.vulnerable %}{{ govukTag({"text": "Vulnerable", "classes": "govuk-tag--red"}) }}{% endif %}</td>
+      <td class="govuk-table__cell">
+        {% for t in r.issue_types %}{{ govukTag(tag("issue", t)) }} {% else %}<span class="govuk-body-s">Not triaged yet</span>{% endfor %}
+      </td>
+      <td class="govuk-table__cell">
+        {{ govukTag(tag("status", r.status)) }}
+        {% if r.failed_reason %}<span class="govuk-body-s govuk-!-display-block govuk-!-margin-top-1">{{ r.failed_reason }}</span>{% endif %}
+      </td>
+      <td class="govuk-table__cell">{{ waiting(r.waiting_minutes) }}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<p class="govuk-body">{{ empty_text }}</p>
+{% endif %}
+{% endblock %}

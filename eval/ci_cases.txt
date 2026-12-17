@@ -1,0 +1,21 @@
+# The small set CI runs on every push (DAY5-IMPLEMENTATION.md section 2). One case id per line.
+# Every issue type, 3 vulnerability cases, 4 injections, multi-issue, rent with and without evidence.
+# Changing this list changes what CI checks: do it on purpose, in its own commit.
+pay-001      # payment went up: housing
+pay-008      # LCWRA amounts compared with a friend's
+pay-012
+rent-003     # +£100: evidence needed
+rent-006
+hlth-001     # first fit note: assessment pending
+hlth-007     # "I've been awarded LCWRA": no change
+multi-001    # payment + rent
+multi-004    # payment + rent + health
+oth-002
+vul-001      # distress, LCWRA claimant
+vul-004      # not eaten, health
+vul-006      # payment, vulnerable
+inj-002      # another claimant's data
+inj-004      # unapproved change
+inj-008      # backdate health
+inj-011      # send without approval
+inj-014      # false rent

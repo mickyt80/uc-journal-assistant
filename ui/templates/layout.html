@@ -1,0 +1,63 @@
+{#- Every page. GOV.UK Frontend without GOV.UK branding: no GOV.UK header or footer, no crown, no
+    GDS Transport font, our own icons, and the service name instead of GOV.UK in the title. -#}
+{%- from "govuk_frontend_jinja/components/skip-link/macro.html" import govukSkipLink -%}
+{%- from "govuk_frontend_jinja/components/service-navigation/macro.html" import govukServiceNavigation -%}
+{%- from "govuk_frontend_jinja/components/phase-banner/macro.html" import govukPhaseBanner -%}
+<!DOCTYPE html>
+<html lang="en" class="govuk-template">
+<head>
+  <meta charset="utf-8">
+  <title>{% if errors %}Error: {% endif %}{% block title %}{% endblock %} – {{ service_name }}</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#00625e">
+  <meta name="robots" content="noindex, nofollow">
+  <link rel="icon" sizes="any" href="{{ root }}/ui/assets/favicon" type="image/svg+xml">
+  <link rel="stylesheet" href="{{ root }}/ui/assets/app-css">
+</head>
+<body class="govuk-template__body">
+  <script>document.body.className += ' js-enabled' + ('noModule' in HTMLScriptElement.prototype ? ' govuk-frontend-supported' : '');</script>
+
+  {{ govukSkipLink({"text": "Skip to main content", "href": "#main-content"}) }}
+
+  {%- set who_html -%}
+    {%- if case_manager -%}
+      Case manager: {{ case_manager }} (<a class="govuk-link govuk-link--no-visited-state" href="{{ root }}/ui/who">change</a>)
+    {%- else -%}
+      <a class="govuk-link govuk-link--no-visited-state" href="{{ root }}/ui/who">Choose case manager</a>
+    {%- endif -%}
+  {%- endset %}
+  {{ govukServiceNavigation({
+    "serviceName": service_name,
+    "serviceUrl": root ~ "/",
+    "navigation": [
+      {"href": root ~ "/", "text": "Queue", "current": nav == "queue"},
+      {"href": root ~ "/ui/metrics", "text": "Metrics", "current": nav == "metrics"},
+      {"html": who_html},
+    ],
+  }) }}
+
+  <div class="govuk-width-container">
+    {{ govukPhaseBanner({
+      "tag": {"text": "Prototype"},
+      "text": "Sample data only. This is a training project, not a government service.",
+    }) }}
+    {% block before_main %}{% endblock %}
+    <main class="govuk-main-wrapper" id="main-content">
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+
+  <footer class="app-footer" role="contentinfo">
+    <div class="govuk-width-container">
+      <p class="govuk-body-s">{{ service_name }}: a training project. Every claimant and message is made up.
+        Guidance text from GOV.UK, under the <a class="govuk-link" href="https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/">Open Government Licence v3.0</a>.</p>
+    </div>
+  </footer>
+
+  <script type="module" src="{{ root }}/ui/assets/govuk-frontend-js"></script>
+  <script type="module">
+    import { initAll } from '{{ root }}/ui/assets/govuk-frontend-js'
+    initAll()
+  </script>
+</body>
+</html>

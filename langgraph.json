@@ -1,0 +1,7 @@
+{
+  "dependencies": ["."],
+  "graphs": {
+    "uc_journal": "./orchestrator/studio.py:graph"
+  },
+  "env": ".env"
+}

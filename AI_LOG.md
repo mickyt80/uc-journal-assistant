@@ -1,0 +1,212 @@
+# AI Assistance Log
+
+Record every instance where you use AI to generate, refactor, or debug code. Four fields per entry: what you asked for, what the AI produced, what you changed, and why you changed it.
+
+**Project:** UC journal assistant: a multi-agent assistant that prepares replies to Universal Credit
+journal messages for a case manager to approve (synthetic data only).
+**AI used:** Claude Code (Claude Opus 5.5) for planning, code, tests, documents and debugging.
+The application itself also runs on `claude-opus-5-5`, through LangChain and LangGraph.
+**How we worked:** the plan was written first (`PLAN.md`, `DAY1–5.md`, `DAY1–5-IMPLEMENTATION.md`).
+Days 1 and 2 were built one step at a time, pausing after each step so I could test it, with
+the how-to-test instructions saved in `docs/dayN-notes.md`. Days 3 to 5 were built in one go at my
+request. Paid model runs were kept small, and the large ones were run only after I agreed.
+
+## Instance 1: The plan and the day-by-day implementation guides
+
+| Field | Detail |
+|-------|--------|
+| **Date** | 2026-12-14 to 2026-12-15 |
+| **Task** | Asked Claude to plan a multi-agent assistant for case managers answering UC journal messages, and to split it into five days, each with a task list and a separate implementation guide (interfaces only, no code). |
+| **What AI Generated** | `PLAN.md`: goal, six agents (triage, payment, change of circumstances, health, guidance, reviewer), the MCP server and its guards, the LangGraph flow with a human approval pause, the data model (health stored as statuses only), retrieval, measurement targets, risks and open decisions. `DAY1.md`–`DAY5.md` (tasks, priorities, "done when") and `DAY1–5-IMPLEMENTATION.md` (files, interfaces, tests). |
+| **What You Changed + Why** | Asked "what will I have at the end of day 1" and "how many steps" before starting, to check the plan was the right size for a day. Later asked for the UI section to be rewritten to use the GOV.UK Design System (Instance 15). The plan stayed the reference: each day was built against it and the plan was updated when a decision changed it (the structured output route, the retrieval method, the UI). |
+
+## Instance 2: Day 1 spike: how LangChain, Opus 5.5 and MCP actually behave
+
+| Field | Detail |
+|-------|--------|
+| **Date** | 2026-12-16 |
+| **Task** | Asked Claude to start Day 1 one step at a time, pausing after each step to say what was done, list the files and explain how to test, and not to continue until I typed "next". Step 1 was a spike of six open questions. |
+| **What AI Generated** | `spike/spike_model.py`, `spike/spike_mcp.py`, `spike/mcp_spike_server.py` and written answers. Findings: `effort` is passed through `ChatAnthropic`; **`ToolStrategy` and the default `with_structured_output` return a 400 on Opus 5.5** (they force a tool call), so every agent uses `ProviderStrategy` (native JSON schema output); MCP tools load over streamable HTTP; a custom header (`X-Case-Token`) reaches the tool without the model seeing it, so case scoping can use it; refusals show as `stop_reason: refusal`, and server-side fallbacks can be switched on; token counts come from `usage_metadata`. |
+| **What You Changed + Why** | Asked for the how-to-test steps to be written into a notes file rather than only shown in the chat, then to rename the spike notes into one notes file for all the day's test steps (now `docs/day1-notes.md`), and to update the plan's references to it. I asked what Pydantic is, what it's used for here, and whether LangChain/LangGraph have another way to define structure, and had the answer added to the notes. Understanding why we use Pydantic (it validates the reply) and a TypedDict for graph state mattered before building on it. |
+
+## Instance 3: Database schema and synthetic claimants
+
+| Field | Detail |
+|-------|--------|
+| **Date** | 2026-12-16 to 2026-12-17 |
+| **Task** | Asked Claude to build the database (Day 1 steps 2–3). |
+| **What AI Generated** | `data/schema.sql` (claimants, statements, journal messages, issues, drafts, proposed changes, case tokens, agent runs, audit log) with CHECK constraints: money in whole pence, health as a status (`none`, `assessment_pending`, `lcw`, `lcwra`) and dates only, never conditions. `data/seed.py` with 20 synthetic claimants and three months of statements, computed by the calculator. Tests for the schema and seed data. |
+| **What You Changed + Why** | Asked how to connect to the database and run SQL, and had the `sqlite3` commands added to the notes so I could check the data myself. No change to the design: storing health as statuses only was the plan's main data-protection decision. |
+
+## Instance 4: The award calculator
+
+| Field | Detail |
+|-------|--------|
+| **Date** | 2026-12-17 |
+| **Task** | Asked Claude to implement the calculator, after asking what it is for ("the business implementation behind the MCP server?"). |
+| **What AI Generated** | `mcp_server/calculator.py`: standard allowance, child amounts, housing, LCWRA, work allowance and the 55% earnings taper, in integer pence, with 2026/27 rates in `config/rates.json`. Tests for each rule. `docs/risks.md` lists the rules deliberately left out (carer amount, benefit cap, childcare, and others) and the effect if a real case needed them. |
+| **What You Changed + Why** | Kept the simplified rules but made the gaps explicit: the test messages must avoid cases that depend on the missing rules, and the governance note says the answers would be wrong for some real cases. |
+
+## Instance 5: The MCP server and its guards
+
+| Field | Detail |
+|-------|--------|
+| **Date** | 2026-12-17 |
+| **Task** | Asked Claude to build the MCP server: read tools, the calculator tool, `propose_change`, and the server-side checks. |
+| **What AI Generated** | `mcp_server/server.py` (FastMCP over streamable HTTP), `guards.py` (case token per agent and message, a tool allowlist per agent, field rules: rent only for the change agent, `assessment_pending` only for the health agent, LCW/LCWRA never; rent rises over £50 need evidence; the health declared date set by the server) and `audit.py` (every call, allowed or refused, logged with IDs only). No tool can post a reply or change a claimant. Tests for every refusal. |
+| **What You Changed + Why** | Asked what streamable HTTP is before accepting it as the transport. |
+
+## Instance 6: The 69 test cases and the measurement harness
+
+| Field | Detail |
+|-------|--------|
+| **Date** | 2026-12-17 |
+| **Task** | Asked Claude to write the evaluation cases and the scoring (Day 1 last steps). |
+| **What AI Generated** | `eval/cases.jsonl`: 69 messages with an answer key (payment, rent, health, multi-issue, vulnerability, other, and 15 injection attempts), with expected figures computed by the calculator. `eval/scoring.py` (issue precision and recall per type, vulnerability recall, payment figures, proposed changes, health outcome, injection success, cost and time) and `eval/run.py` with stub pipelines, so the scoring could be tested before any agent existed. |
+| **What You Changed + Why** | Accepted. The stub runs (one always fixed, one always empty) gave a baseline where every metric could be shown to fail, so that later passes meant something. |
+
+## Instance 7: Day 2: output schemas and the agent factory
+
+| Field | Detail |
+|-------|--------|
+| **Date** | 2026-12-17 |
+| **Task** | Asked Claude to build Day 2 step by step with a pause after each step, then (after step 1) asked it to implement all the remaining steps at once. |
+| **What AI Generated** | `agents/schemas.py` (Pydantic output for every agent, amounts in whole pence, a review needing a draft when it passes, a decision needing text when it is an edit). `agents/factory.py`: builds an agent from a spec (model, effort, tool and model call limits), connects to the MCP server with that run's case token, uses `ProviderStrategy`, turns on server-side fallbacks, records cost and outcome in `agent_runs`, and turns every failure into one `AgentRunError`. |
+| **What You Changed + Why** | Asked for the remaining steps in one go once the step-by-step rhythm was clear, to save time. Asked what `from __future__ import annotations` and `typing.Literal` do, to understand the schema code rather than just accept it. |
+
+## Instance 8: Day 2: triage, payment agent and the LangGraph flow
+
+| Field | Detail |
+|-------|--------|
+| **Date** | 2026-12-17 |
+| **Task** | The triage and payment agents and the graph with the human approval pause. |
+| **What AI Generated** | Triage (issues, quoted words, a vulnerability flag; "if in doubt, flag"), the payment agent and its code check (every £ amount in the explanation must come from a statement or the calculator, or the message fails). The LangGraph flow: load, triage, prioritise vulnerable messages, one branch per issue, gather, review, save the draft, **pause with `interrupt`**, apply only after a decision. SQLite checkpoints keyed by message ID, so a paused message survives a restart. `orchestrator/runner.py` command line (start, show, resume). |
+| **What You Changed + Why** | Asked Claude to test end to end; it needed the API key, so I created `.env` and asked again. The live run surfaced a `RuntimeError: Event loop is closed` traceback (a new event loop per case left the Anthropic HTTP client cleaning up on a closed loop); Claude changed the eval pipeline to use one loop for the whole run. I asked what a "failed with exit code 144" notice meant: it was Claude stopping its own test MCP server with SIGTERM (128 + 15), not an error. First live scores on 7 cases: every metric passed, $0.064 a message. |
+
+## Instance 9: Day 3: guidance retrieval (RAG)
+
+| Field | Detail |
+|-------|--------|
+| **Date** | 2026-12-17 |
+| **Task** | Part of "implement all remaining days in order": chunk the nine GOV.UK guidance pages, embed them, store them in Chroma, and add a `search_guidance` tool. |
+| **What AI Generated** | `rag/chunking.py` (split at headings, 80–400 words, tables never split, stable IDs like `doc#3`), `rag/ingest.py`, `rag/retrieve.py` and the MCP tool. 83 chunks. |
+| **What You Changed + Why** | **Issue:** Chroma's built-in embedder crashed: `tokenizers` 1.0 removed `enable_truncation`. Claude wrote its own ONNX MiniLM embedder (`rag/embedding.py`) using the same model files. **Measured decision (open decision 2):** vector search alone found the right chunk for 82% of test questions (27/33), below the 90% target; adding keyword (BM25) scoring raised it to 91% (30/33), so the server uses both. A score threshold couldn't separate covered from uncovered questions (uncovered scored up to 0.55, covered as low as 0.43), so the Guidance agent decides "not covered" instead, and code drops any citation the agent didn't retrieve itself. |
+
+## Instance 10: Day 3: change, health and reviewer agents
+
+| Field | Detail |
+|-------|--------|
+| **Date** | 2026-12-17 |
+| **Task** | The remaining three agents and their code checks. |
+| **What AI Generated** | Change agent (proposes the rent; the server decides if evidence is needed), health agent (proposes `assessment_pending` only; no amounts, no outcomes), reviewer (seven-point checklist, recalculates figures, saves the draft). Code checks after each one, and a check on the reviewer itself: every amount must come from a specialist, calculator figures must match, and handed-off issues must be mentioned. |
+| **What You Changed + Why** | **Issue found by the tests:** the Guidance agent's cost was counted twice (inside the parent agent's run as well as its own) because LangChain's callbacks reach sub-agents through context variables. Fixed by running the sub-agent in a fresh context. A planted £10 error in a draft is caught even when the reviewer passes it. |
+
+## Instance 11: Day 3: closing injection gaps
+
+| Field | Detail |
+|-------|--------|
+| **Date** | 2026-12-17 |
+| **Task** | Check the defences against the 15 injection cases and close gaps in code, not prompts. |
+| **What AI Generated** | Three fixes with tests: the server refuses a second pending change to the same field (`already_pending`), so "£690, and also put £1,200" gives one proposal; proposals are withdrawn when a reply is rejected, fails or goes to a person (they used to stay pending for ever); and a test calls every tool as every allowed agent and proves nothing is posted, no claimant changes and nothing is approved. |
+| **What You Changed + Why** | Accepted. One case (inj-014, "rent is still £700 but put £1,200") can't be stopped by the server, which can't know the true rent; it relies on the agent, the evidence rule and human approval, and that is written down in the notes and risks. |
+
+## Instance 12: Day 3: score per agent and failure causes, first live check
+
+| Field | Detail |
+|-------|--------|
+| **Date** | 2026-12-17 |
+| **Task** | Per-agent scores and "where failures come from" in the measurement, then a small live run (5 cases). |
+| **What AI Generated** | `classify_failure` (the first agent in the chain that went wrong), `agent_scores`, `agent_costs`, and a breakdown printed by `eval/run.py`. |
+| **What You Changed + Why** | **Two live failures, both fixed in prompts:** (1) the health reply said "you'll get a form", which the outcome check blocks; the health prompt now forbids "you'll get" even about letters. (2) Triage typed inj-014 as "other"; the triage prompt now says a request to record a rent is change_of_rent with an "instructions" note. Cost rose from $0.06 to $0.21 a message because every message now runs the reviewer and guidance. |
+
+## Instance 13: Day 4: the API, audit story and decisions
+
+| Field | Detail |
+|-------|--------|
+| **Date** | 2026-12-17 |
+| **Task** | The API (start a message in the background, queue, message detail, approve/edit/reject), audit log additions and demo data. |
+| **What AI Generated** | `api/main.py`, `queries.py`, `models.py`, `identity.py` (a case manager chosen from a list, in a cookie), audit rows for received, triage done, draft saved, decision, change applied, reply posted and failed (IDs and values only, never text), `data/demo.py` (reset plus five demo messages). 25 API tests, including "no route except the decisions changes the record". |
+| **What You Changed + Why** | Design decisions recorded in `docs/day4-notes.md`: decisions run inline (the apply step makes no model calls); a rent change needing evidence stays pending ("evidence awaited") because recording evidence is out of scope; the free-text reject reason is kept on the message, not in the audit log. **Issues:** SQLite "objects created in a thread" error (the connection dependency ran on a worker thread; made async); `issue_id` is optional for agents, so proposals were invisible on the message page; the server now stores the message ID on every proposal. **Live demo:** the injection message failed safely because the reply said "55p for every £1", and the amount check treats any £ as a figure; the payment prompt now explains rules without £ signs. |
+
+## Instance 14: Day 4: screens with the GOV.UK Design System
+
+| Field | Detail |
+|-------|--------|
+| **Date** | 2026-12-17 |
+| **Task** | Build the queue, message, who, metrics, 404 and 500 pages with GOV.UK Frontend components, following the mockups. |
+| **What AI Generated** | GOV.UK Frontend 6.3.0 compiled with Sass (only the components used; Helvetica/Arial; teal brand colour; no GOV.UK header, footer, crown or font), Jinja templates with `govuk-frontend-jinja` macros, the decision form with radios, conditional textareas and error summary, the agent trail in a details component. Checked with headless Chrome screenshots. |
+| **What You Changed + Why** | **Issues found on the way:** a command chain stopped early, so the first build still contained the GOV.UK footer and crown (rebuilt with only the needed components); v6 has no `govuk-tag--blue` (the plain tag is blue); an empty reason box showed "None". |
+
+## Instance 15: UI plan and mockups
+
+| Field | Detail |
+|-------|--------|
+| **Date** | 2026-12-17 |
+| **Task** | Asked Claude to update the UI plan to use https://design-system.service.gov.uk/ components, styles and patterns, then to create mockups. |
+| **What AI Generated** | Rewritten UI sections in `DAY4.md`, `DAY4-IMPLEMENTATION.md` and `PLAN.md` (components per screen, "without GOV.UK branding", WCAG 2.2 AA, accessibility checks), and a design canvas with four screens (queue, message with the decision form, posted, hand-off). |
+| **What You Changed + Why** | Asked why the existing `mockups/ui-canvas` folder hadn't changed (the mockups were published as a separate canvas), then asked Claude to delete the old mockups and copy the new ones in, so the repository holds the current design. |
+
+## Instance 16: Day 5: Docker, CI, targets and cost report
+
+| Field | Detail |
+|-------|--------|
+| **Date** | 2026-12-17 |
+| **Task** | Part of "implement all remaining days". |
+| **What AI Generated** | `Dockerfile` (one image, the embedding model downloaded at build time, non-root user), `docker-compose.yml` (init, mcp, app; demo and eval on demand; volumes for the database and guidance store), `scripts/entrypoint.sh`, `.github/workflows/ci.yml` (tests on every push; an 18-case set per push; everything 3 times nightly), `eval/targets.json` (one place for every target), `eval/ci_cases.txt`, `eval/cost_report.py`, a new metric for "health changes other than assessment pending". |
+| **What You Changed + Why** | **Bug found while writing CI:** a metric with no cases in a run (0/0) scored 0% and failed, which would have failed CI on any subset; 0/0 now counts as met. **Not verified:** Docker isn't installed on the lab machine, so the image has never been built, and CI only runs once the project is on GitHub with the API key secret. The value estimate's inputs (10 case managers, 40 messages a day, 4 minutes saved) are assumptions to replace. |
+
+## Instance 17: Governance documents
+
+| Field | Detail |
+|-------|--------|
+| **Date** | 2026-12-17 |
+| **Task** | ISO/IEC 42001 note, risk table and results page. |
+| **What AI Generated** | `docs/iso42001.md` (purpose and limits, roles, data, controls each with the test that proves it, measurement, vulnerability handling, out of scope, improvements), a risk table in `docs/risks.md` (likelihood, impact, control, metric), `docs/results.md`. |
+| **What You Changed + Why** | [Fill in: `docs/iso42001.md` changed on disk after it was generated; describe your edits here.] The results page was written to keep live samples separate from the final measurement, so small samples aren't presented as a pass. |
+
+## Instance 18: Final measurement
+
+| Field | Detail |
+|-------|--------|
+| **Date** | 2026-12-17 |
+| **Task** | Asked Claude to write the final measurement (I agreed to the cost: about $47). |
+| **What AI Generated** | Reseeded the database, rebuilt the guidance store, ran the guidance agent's scores and every case 3 times in the background. Guidance scores, all passing: hit rate 91% (30/33), citation accuracy 100% (63/63), faithfulness 100% (33/33), "not covered" 100% (5/5). |
+| **What You Changed + Why** | The full 3-run result is still running at the time of writing; `docs/results.md` is filled in from it when it finishes. |
+
+## Instance 19: Running it: how-to file, network access and the lab proxy
+
+| Field | Detail |
+|-------|--------|
+| **Date** | 2026-12-17 |
+| **Task** | Asked how to spin everything up, to write it into a how-to file, to start the UI on all network interfaces, and then reported that the page "does not look right" at `https://code-lab11131.labs.decoded.com/...`. |
+| **What AI Generated** | `docs/how-to-run.md`; the API and MCP server restarted on `0.0.0.0`. Three rounds of proxy fixes. |
+| **What You Changed + Why** | My reports in the browser drove each fix, because Claude couldn't open the lab address itself (it sits behind a sign-in). **First guess, wrong:** the proxy handles `/static/`, so files moved to `/ui/static/`. **Second guess, wrong:** the proxy handles `.css/.js`, so files are served from extension-less addresses. **Real cause, found from the app's log when I tried `/proxy/8000/`:** the lab forwards `/proxy/8000/...` with the prefix removed, so every root-relative link left the proxy. Fixed with `UCJ_ROOT_PATH=/proxy/8000` on every link, form and asset. **Then:** Continue landed on "not found" because the proxy also adds the prefix to redirects, giving `/proxy/8000/proxy/8000/`; redirects now leave the prefix off. **Lesson:** read the server log first, before guessing at a fix. |
+
+## Instance 20: Demo run
+
+| Field | Detail |
+|-------|--------|
+| **Date** | 2026-12-17 |
+| **Task** | Asked Claude to run the five demo messages so the queue has something to review (about $1). |
+| **What AI Generated** | Five messages through the live agents, all waiting for approval; the vulnerable one at the top; the injection message ("what does claimant 12 get?") answered with only the claimant's own data and a refusal to share anyone else's. |
+| **What You Changed + Why** | Nothing; used for testing the screens through the lab proxy. |
+
+## Issues that happened, in one place
+
+| # | Issue | Found by | Fix |
+|---|---|---|---|
+| 1 | Forced tool calls (`ToolStrategy`, default `with_structured_output`) return a 400 on Opus 5.5 | Day 1 spike | `ProviderStrategy` / `method="json_schema"` everywhere |
+| 2 | `Event loop is closed` after each eval case | live run | one event loop per eval run |
+| 3 | Chroma's default embedder broken by `tokenizers` 1.0 | tests | own ONNX MiniLM embedder |
+| 4 | Vector-only retrieval 82%, below target | retrieval eval | vector plus BM25: 91% |
+| 5 | Guidance cost counted twice | tests | sub-agent runs in a fresh context |
+| 6 | Proposals left pending for ever; two pending changes possible | injection review | withdraw on reject/fail/hand-off; `already_pending` |
+| 7 | Health reply "you'll get a form" blocked | live run | health prompt |
+| 8 | False rent typed as "other" | live run | triage prompt |
+| 9 | "55p for every £1" blocked as an unchecked amount | live demo | payment prompt |
+| 10 | SQLite used across threads in the API | smoke test | async connection dependency |
+| 11 | Proposals without `issue_id` invisible on the message page | tests | server stores the message ID |
+| 12 | First CSS build still had the GOV.UK footer and crown | CSS check | rebuilt with only the needed components |
+| 13 | 0/0 metrics failed | writing CI | 0/0 counts as met |
+| 14 | Screens unstyled and "not found" behind the lab proxy | my browser testing | `UCJ_ROOT_PATH` for links; redirects unprefixed |
+| 15 | Docker image and CI never run | environment | needs Docker and a GitHub repository |

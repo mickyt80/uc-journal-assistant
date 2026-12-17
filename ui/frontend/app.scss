@@ -1,0 +1,80 @@
+// UC journal assistant: GOV.UK Frontend 6.3.0 without GOV.UK branding
+// (https://frontend.design-system.service.gov.uk/using-govuk-frontend-without-govuk-branding/).
+// No GDS Transport font, no GOV.UK brand colour, assets served from /ui/static/govuk/assets/.
+@use "pkg:govuk-frontend/dist/govuk/base" as * with (
+  $govuk-font-family: ("Helvetica Neue", Helvetica, Arial, sans-serif),
+  $govuk-include-default-font-face: false,
+  $govuk-assets-path: "/ui/static/govuk/assets/",
+  $govuk-functional-colours: (
+    "brand": (name: "teal"),
+    "template-background": (name: "teal", variant: "tint-95")
+  )
+);
+@use "pkg:govuk-frontend/dist/govuk/core";
+@use "pkg:govuk-frontend/dist/govuk/objects";
+
+// Only the components the screens use: not the GOV.UK header, footer or generic header.
+@use "pkg:govuk-frontend/dist/govuk/components/back-link";
+@use "pkg:govuk-frontend/dist/govuk/components/button";
+@use "pkg:govuk-frontend/dist/govuk/components/character-count";
+@use "pkg:govuk-frontend/dist/govuk/components/checkboxes";
+@use "pkg:govuk-frontend/dist/govuk/components/details";
+@use "pkg:govuk-frontend/dist/govuk/components/error-message";
+@use "pkg:govuk-frontend/dist/govuk/components/error-summary";
+@use "pkg:govuk-frontend/dist/govuk/components/fieldset";
+@use "pkg:govuk-frontend/dist/govuk/components/hint";
+@use "pkg:govuk-frontend/dist/govuk/components/input";
+@use "pkg:govuk-frontend/dist/govuk/components/inset-text";
+@use "pkg:govuk-frontend/dist/govuk/components/label";
+@use "pkg:govuk-frontend/dist/govuk/components/notification-banner";
+@use "pkg:govuk-frontend/dist/govuk/components/pagination";
+@use "pkg:govuk-frontend/dist/govuk/components/phase-banner";
+@use "pkg:govuk-frontend/dist/govuk/components/radios";
+@use "pkg:govuk-frontend/dist/govuk/components/select";
+@use "pkg:govuk-frontend/dist/govuk/components/service-navigation";
+@use "pkg:govuk-frontend/dist/govuk/components/skip-link";
+@use "pkg:govuk-frontend/dist/govuk/components/summary-list";
+@use "pkg:govuk-frontend/dist/govuk/components/table";
+@use "pkg:govuk-frontend/dist/govuk/components/tag";
+@use "pkg:govuk-frontend/dist/govuk/components/textarea";
+@use "pkg:govuk-frontend/dist/govuk/components/warning-text";
+
+@use "pkg:govuk-frontend/dist/govuk/utilities";
+@use "pkg:govuk-frontend/dist/govuk/overrides";
+
+// Our own classes, app- prefixed, using GOV.UK Frontend's colours and spacing.
+
+// A quoted span in the claimant's message, followed by its issue number. The number, not only the
+// colour, links it to its issue.
+.app-highlight {
+  background-color: govuk-colour("yellow", $variant: "tint-80");
+  color: govuk-functional-colour("text");
+  padding: 0 govuk-spacing(1);
+  box-shadow: 0 2px 0 govuk-colour("yellow", $variant: "shade-50");
+}
+
+// Draft reply text: keep the paragraphs as written.
+.app-draft {
+  white-space: pre-line;
+  border: 1px solid govuk-functional-colour("border");
+  padding: govuk-spacing(4);
+  margin-bottom: govuk-spacing(6);
+}
+
+// The tool calls inside a trail row.
+.app-tool-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.app-tool-list li + li {
+  margin-top: govuk-spacing(1);
+}
+
+// Plain footer of our own (not the GOV.UK footer component).
+.app-footer {
+  border-top: 1px solid govuk-functional-colour("border");
+  padding: govuk-spacing(5) 0;
+  margin-top: govuk-spacing(6);
+}

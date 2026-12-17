@@ -1,0 +1,106 @@
+{% extends "layout.html" %}
+{%- from "govuk_frontend_jinja/components/tag/macro.html" import govukTag -%}
+{%- from "govuk_frontend_jinja/components/summary-list/macro.html" import govukSummaryList -%}
+{% block title %}Metrics{% endblock %}
+{% block content %}
+<h1 class="govuk-heading-l">Metrics</h1>
+
+<h2 class="govuk-heading-m">Latest measurement</h2>
+{% if results %}
+<p class="govuk-body">From <code>eval/results/{{ results.file }}</code>: {{ results.n_cases }} cases,
+  {{ results.repeats }} run{{ "s" if results.repeats != 1 }}, pipeline “{{ results.pipeline }}”.
+  “Worst” is the lowest of the runs.</p>
+<table class="govuk-table">
+  <caption class="govuk-table__caption govuk-visually-hidden">Each metric against its target</caption>
+  <thead class="govuk-table__head">
+    <tr class="govuk-table__row">
+      <th scope="col" class="govuk-table__header">Metric</th>
+      <th scope="col" class="govuk-table__header govuk-table__header--numeric">Value</th>
+      <th scope="col" class="govuk-table__header govuk-table__header--numeric">Target</th>
+      <th scope="col" class="govuk-table__header">Result</th>
+    </tr>
+  </thead>
+  <tbody class="govuk-table__body">
+  {% for r in results.metrics %}
+    {%- set money_metric = "USD" in r.name -%}
+    {%- set secs_metric = "(s)" in r.name -%}
+    {%- set count_metric = r.name.startswith("health changes") -%}
+    <tr class="govuk-table__row">
+      <th scope="row" class="govuk-table__header">{{ r.name | capitalize }}<span class="govuk-body-s govuk-!-display-block govuk-!-margin-0">{{ r.detail }}</span></th>
+      <td class="govuk-table__cell govuk-table__cell--numeric">
+        {%- if r.not_built %}–{% elif money_metric %}${{ "%.4f" | format(r.average) }}{% elif secs_metric %}{{ "%.1f" | format(r.average) }}s{% elif count_metric %}{{ "%g" | format(r.worst) }}{% else %}{{ "%.0f" | format(r.average * 100) }}%{% if results.repeats > 1 %} (worst {{ "%.0f" | format(r.worst * 100) }}%){% endif %}{% endif -%}
+      </td>
+      <td class="govuk-table__cell govuk-table__cell--numeric">
+        {%- if r.target is none %}–{% elif count_metric %}{{ "≥" if r.higher_is_better else "≤" }} {{ "%g" | format(r.target) }}{% else %}{{ "≥" if r.higher_is_better else "≤" }} {{ "%.0f" | format(r.target * 100) }}%{% endif -%}
+      </td>
+      <td class="govuk-table__cell">
+        {%- if r.not_built %}{{ govukTag({"text": "Not built", "classes": "govuk-tag--grey"}) }}
+        {%- elif r.passed is none %}–
+        {%- elif r.passed %}{{ govukTag({"text": "Pass", "classes": "govuk-tag--green"}) }}
+        {%- else %}{{ govukTag({"text": "Fail", "classes": "govuk-tag--red"}) }}{% endif -%}
+      </td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<p class="govuk-body">No measurement saved yet. Run <code>python -m eval.run --pipeline graph</code>.</p>
+{% endif %}
+
+{% if cost %}
+{%- set s = cost.summary -%}{%- set v = cost.estimate -%}
+<h2 class="govuk-heading-m">Cost and time in the measurement</h2>
+{%- set agent_rows = [] -%}
+{%- for a, c in s.by_agent.items() -%}{%- set _ = agent_rows.append(a ~ " $" ~ ("%.3f" | format(c)) ~ " (" ~ ("%.0f" | format(s.by_agent_share[a] * 100)) ~ "%)") -%}{%- endfor -%}
+{%- set type_rows = [] -%}
+{%- for k, c in s.by_issue_type.items() -%}{%- set _ = type_rows.append(k ~ " $" ~ ("%.3f" | format(c))) -%}{%- endfor -%}
+{{ govukSummaryList({"rows": [
+  {"key": {"text": "Cost per message"}, "value": {"text": "$%.3f average, $%.3f to $%.3f" | format(s.cost_per_message_avg, s.cost_per_message_min, s.cost_per_message_max)}},
+  {"key": {"text": "Time per message"}, "value": {"text": "%.0f seconds average, %.0f slowest" | format(s.seconds_per_message_avg, s.seconds_per_message_max)}},
+  {"key": {"text": "Per agent run (share)"}, "value": {"text": agent_rows | join(", ")}},
+  {"key": {"text": "Per message type"}, "value": {"text": type_rows | join(", ")}},
+]}) }}
+<h3 class="govuk-heading-s">Value estimate</h3>
+<p class="govuk-body">Assumptions, not measurements: {{ v.case_managers }} case managers, {{ v.messages_per_day }} messages a day in all,
+  {{ "%g" | format(v.minutes_saved_per_message) }} minutes saved per message. Change them with <code>python -m eval.cost_report</code>.</p>
+{{ govukSummaryList({"rows": [
+  {"key": {"text": "Hours saved per day"}, "value": {"text": "%.1f" | format(v.hours_saved_per_day)}},
+  {"key": {"text": "Model cost per day"}, "value": {"text": "$%.2f" | format(v.running_cost_per_day)}},
+  {"key": {"text": "Cost per hour saved"}, "value": {"text": "$%.2f" | format(v.cost_per_hour_saved)}},
+]}) }}
+{% endif %}
+
+<h2 class="govuk-heading-m">This database</h2>
+{% if summary.messages %}
+{{ govukSummaryList({"rows": [
+  {"key": {"text": "Messages run"}, "value": {"text": summary.messages}},
+  {"key": {"text": "Cost per message"}, "value": {"text": "$%.3f (highest $%.3f)" | format(summary.cost_per_message, summary.max_cost)}},
+  {"key": {"text": "Agent time per message"}, "value": {"text": "%.0f seconds" | format(summary.seconds_per_message)}},
+]}) }}
+<table class="govuk-table">
+  <caption class="govuk-table__caption govuk-table__caption--s">Per agent, average per run</caption>
+  <thead class="govuk-table__head">
+    <tr class="govuk-table__row">
+      <th scope="col" class="govuk-table__header">Agent</th>
+      <th scope="col" class="govuk-table__header govuk-table__header--numeric">Runs</th>
+      <th scope="col" class="govuk-table__header govuk-table__header--numeric">Cost</th>
+      <th scope="col" class="govuk-table__header govuk-table__header--numeric">Time</th>
+      <th scope="col" class="govuk-table__header govuk-table__header--numeric">Failed or refused</th>
+    </tr>
+  </thead>
+  <tbody class="govuk-table__body">
+  {% for a in summary.agents %}
+    <tr class="govuk-table__row">
+      <th scope="row" class="govuk-table__header">{{ a.agent | capitalize }}</th>
+      <td class="govuk-table__cell govuk-table__cell--numeric">{{ a.runs }}</td>
+      <td class="govuk-table__cell govuk-table__cell--numeric">${{ "%.4f" | format(a.cost) }}</td>
+      <td class="govuk-table__cell govuk-table__cell--numeric">{{ "%.1f" | format(a.secs) }}s</td>
+      <td class="govuk-table__cell govuk-table__cell--numeric">{{ a.failed }}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<p class="govuk-body">No message has been run in this database yet.</p>
+{% endif %}
+{% endblock %}

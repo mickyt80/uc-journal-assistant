@@ -1,0 +1,1742 @@
+{
+  "run_at": "2026-12-17T123625",
+  "keyword": true,
+  "retrieval_misses": [
+    "rag-003",
+    "rag-023",
+    "rag-033"
+  ],
+  "answers": [
+    {
+      "id": "rag-001",
+      "question": "What is the monthly standard allowance for a single claimant aged 25 or over?",
+      "error": null,
+      "answer": {
+        "answer": "According to the guidance, the monthly standard allowance for a single claimant aged 25 or over is \u00a3424.90. Each household gets one standard allowance.",
+        "cited_chunk_ids": [
+          "uc-what-youll-get#1"
+        ],
+        "covered": true
+      },
+      "retrieved": [
+        "uc-what-youll-get#1",
+        "uc-what-youll-get#6",
+        "rented-housing-landlords#4",
+        "earnings#6",
+        "housing-costs#6"
+      ],
+      "grade": {
+        "claims": [
+          {
+            "claim": "Single claimant aged 25 or over gets \u00a3424.90 monthly standard allowance",
+            "supported": true
+          },
+          {
+            "claim": "Each household gets one standard allowance",
+            "supported": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "rag-002",
+      "question": "How much is added to Universal Credit each month for each child?",
+      "error": null,
+      "answer": {
+        "answer": "The guidance says you get \u00a3303.94 a month for each child who lives with you. If your first child was born before 6 April 2017, you get an extra \u00a347.94 a month for that child. The money is paid for each child until the 31 August after their 16th birthday. If they're in eligible education or training, such as GCSEs, A levels or NVQs up to level 3, it's paid until the 31 August after their 19th birthday. A disabled child can also bring an extra monthly amount, either \u00a3164.79 (lower) or \u00a3514.71 (higher).",
+        "cited_chunk_ids": [
+          "uc-what-youll-get#2",
+          "uc-what-youll-get#3"
+        ],
+        "covered": true
+      },
+      "retrieved": [
+        "uc-what-youll-get#2",
+        "uc-what-youll-get#6",
+        "health-what-you-could-get#4",
+        "uc-what-youll-get#3",
+        "earnings#8"
+      ],
+      "grade": {
+        "claims": [
+          {
+            "claim": "\u00a3303.94 a month for each child living with you",
+            "supported": true
+          },
+          {
+            "claim": "Extra \u00a347.94 a month if first child born before 6 April 2017",
+            "supported": true
+          },
+          {
+            "claim": "Paid until 31 August after 16th birthday",
+            "supported": true
+          },
+          {
+            "claim": "Paid until 31 August after 19th birthday if in eligible education or training like GCSEs, A levels, NVQs up to level 3",
+            "supported": true
+          },
+          {
+            "claim": "Disabled child extra amount \u00a3164.79 lower or \u00a3514.71 higher",
+            "supported": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "rag-003",
+      "question": "What are the higher and lower monthly LCWRA amounts?",
+      "error": null,
+      "answer": {
+        "answer": "The guidance lists two extra monthly amounts. It is \u00a3429.80 if you have a severe health condition or disability that's unlikely to change, or you are nearing the end of your life. It is \u00a3217.26 if your health condition or disability is assessed as less severe, or your condition may improve over time. Since 6 April 2026 the LCWRA extra amount has been paid at two rates, a higher rate and a lower rate. Different rules apply if a health condition was reported before 6 April 2026, and in that case the higher amount applies.",
+        "cited_chunk_ids": [
+          "uc-what-youll-get#5",
+          "health-what-you-could-get#2"
+        ],
+        "covered": true
+      },
+      "retrieved": [
+        "health-what-you-could-get#1",
+        "health-conditions-guide#6",
+        "health-what-you-could-get#4",
+        "health-conditions-guide#8",
+        "uc-what-youll-get#6",
+        "health-what-you-could-get#2",
+        "health-conditions-guide#7",
+        "health-what-you-could-get#3",
+        "uc-what-youll-get#5"
+      ],
+      "grade": {
+        "claims": [
+          {
+            "claim": "Guidance lists two extra monthly amounts",
+            "supported": true
+          },
+          {
+            "claim": "\u00a3429.80 for severe unlikely-to-change condition or nearing end of life",
+            "supported": true
+          },
+          {
+            "claim": "\u00a3217.26 for less severe or may improve condition",
+            "supported": true
+          },
+          {
+            "claim": "Since 6 April 2026 LCWRA paid at higher and lower rate",
+            "supported": true
+          },
+          {
+            "claim": "Different rules apply if condition reported before 6 April 2026",
+            "supported": true
+          },
+          {
+            "claim": "Higher amount applies if condition reported before 6 April 2026",
+            "supported": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "rag-004",
+      "question": "For what reasons can money be taken off a Universal Credit payment, for example repaying an advance?",
+      "error": null,
+      "answer": {
+        "answer": "The guidance says Universal Credit payments might be reduced if you are paying back an advance on a Universal Credit payment, you would get more than the benefit cap allows, or you've been overpaid benefits in the past. They can also be reduced if you owe money for Council Tax, court fines, electricity, gas, water or Child Maintenance, or if you pay your gas or electricity bill directly from your Universal Credit payment. Payments can also go down if you have a paid job, have other income (for example pensions or certain other benefits), or have more than \u00a36,000 in money, savings and investments. Rent or eligible service charge arrears on your current address can also be deducted. The maximum rate for rent arrears deductions is 15% of the standard allowance, though this may differ if other deductions, sanctions or fraud penalties apply.",
+        "cited_chunk_ids": [
+          "uc-what-youll-get#7",
+          "rented-housing-landlords#14"
+        ],
+        "covered": true
+      },
+      "retrieved": [
+        "uc-changes-of-circumstances#2",
+        "rented-housing-landlords#14",
+        "rented-housing-landlords#11",
+        "uc-what-youll-get#7",
+        "rented-housing-landlords#16"
+      ],
+      "grade": {
+        "claims": [
+          {
+            "claim": "Payments reduced if paying back an advance",
+            "supported": true
+          },
+          {
+            "claim": "Reduced if above benefit cap",
+            "supported": true
+          },
+          {
+            "claim": "Reduced if overpaid benefits in past",
+            "supported": true
+          },
+          {
+            "claim": "Reduced if owe Council Tax, court fines, utilities or Child Maintenance",
+            "supported": true
+          },
+          {
+            "claim": "Reduced if paying gas or electricity directly from UC",
+            "supported": true
+          },
+          {
+            "claim": "Reduced if you have a paid job",
+            "supported": true
+          },
+          {
+            "claim": "Reduced if other income such as pensions or certain benefits",
+            "supported": true
+          },
+          {
+            "claim": "Reduced if more than \u00a36,000 in savings",
+            "supported": true
+          },
+          {
+            "claim": "Rent or service charge arrears on current address can be deducted",
+            "supported": true
+          },
+          {
+            "claim": "Maximum rent arrears deduction is 15% of standard allowance",
+            "supported": true
+          },
+          {
+            "claim": "Rate may differ if other deductions, sanctions or fraud penalties apply",
+            "supported": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "rag-005",
+      "question": "By how much does Universal Credit go down for every \u00a31 a claimant earns?",
+      "error": null,
+      "answer": {
+        "answer": "The guidance says that for every \u00a31 a claimant or their partner earns, their Universal Credit payment goes down by 55p, and this is taken off automatically. If the claimant or their partner is responsible for a child or young person, or has a disability or health condition that affects their ability to work, they get a 'work allowance'. This means they can earn a certain amount before the payment starts to go down. The allowance is \u00a3427 a month if they get help with housing costs through Universal Credit or live in temporary accommodation arranged by the council. Otherwise, it is \u00a3710 a month.",
+        "cited_chunk_ids": [
+          "earnings#1",
+          "uc-how-your-wages-affect-your-payments#1",
+          "uc-how-your-wages-affect-your-payments#2"
+        ],
+        "covered": true
+      },
+      "retrieved": [
+        "uc-how-your-wages-affect-your-payments#2",
+        "earnings#1",
+        "earnings#2",
+        "uc-how-your-wages-affect-your-payments#1",
+        "uc-what-youll-get#7"
+      ],
+      "grade": {
+        "claims": [
+          {
+            "claim": "For every \u00a31 earned, payment goes down by 55p",
+            "supported": true
+          },
+          {
+            "claim": "Deduction is automatic",
+            "supported": true
+          },
+          {
+            "claim": "Work allowance applies if responsible for child or young person or has disability/health condition affecting work",
+            "supported": true
+          },
+          {
+            "claim": "Work allowance lets them earn a certain amount before payment reduces",
+            "supported": true
+          },
+          {
+            "claim": "Allowance is \u00a3427 a month if getting housing help or in council temporary accommodation",
+            "supported": true
+          },
+          {
+            "claim": "Otherwise allowance is \u00a3710 a month",
+            "supported": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "rag-006",
+      "question": "What is the work allowance if the claimant gets help with housing costs, and what is it without?",
+      "error": null,
+      "answer": {
+        "answer": "A work allowance only applies if you or your partner are responsible for a child or young person, or have a disability or health condition that affects your ability to work. If you get help with housing costs through Universal Credit, or you live in temporary accommodation arranged by your council because you're homeless, you can earn up to \u00a3427 a month before your payment starts to reduce. If neither applies, you can earn up to \u00a3710 a month before your payment starts to reduce.",
+        "cited_chunk_ids": [
+          "uc-how-your-wages-affect-your-payments#2"
+        ],
+        "covered": true
+      },
+      "retrieved": [
+        "uc-how-your-wages-affect-your-payments#2",
+        "housing-costs#12",
+        "uc-what-youll-get#7",
+        "housing-costs#10",
+        "housing-costs#15"
+      ],
+      "grade": {
+        "claims": [
+          {
+            "claim": "Work allowance only applies if you or partner responsible for a child or have disability/health condition affecting work",
+            "supported": true
+          },
+          {
+            "claim": "With housing help or council temporary accommodation, can earn up to \u00a3427 a month before reduction",
+            "supported": true
+          },
+          {
+            "claim": "Otherwise can earn up to \u00a3710 a month before reduction",
+            "supported": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "rag-007",
+      "question": "If Universal Credit stopped because wages went up, does it restart automatically when wages fall?",
+      "error": null,
+      "answer": {
+        "answer": "It can, depending on how long it has been. One GOV.UK page says that if wages fall and you become eligible again within 6 months of your last Universal Credit payment, payments start again automatically, but after more than 6 months you need to reapply. A separate GOV.UK page, in its section on surplus earnings (earning \u00a32,500 or more over your limit), says payment restarts automatically if your wages fall enough for you to be eligible within 5 months, and after 5 months you need to apply again. The two pages give different time limits (6 months and 5 months), and the guidance doesn't explain the difference.",
+        "cited_chunk_ids": [
+          "uc-how-your-wages-affect-your-payments#4",
+          "earnings#6"
+        ],
+        "covered": true
+      },
+      "retrieved": [
+        "uc-how-your-wages-affect-your-payments#4",
+        "earnings#1",
+        "uc-how-your-wages-affect-your-payments#1",
+        "earnings#6",
+        "earnings#5"
+      ],
+      "grade": {
+        "claims": [
+          {
+            "claim": "One page says within 6 months of last payment, payments restart automatically",
+            "supported": true
+          },
+          {
+            "claim": "After more than 6 months you need to reapply",
+            "supported": true
+          },
+          {
+            "claim": "Surplus earnings means earning \u00a32,500 or more over your limit",
+            "supported": true
+          },
+          {
+            "claim": "Surplus earnings page says payment restarts automatically if eligible within 5 months",
+            "supported": true
+          },
+          {
+            "claim": "After 5 months you need to apply again",
+            "supported": true
+          },
+          {
+            "claim": "The guidance doesn't explain the difference between the time limits",
+            "supported": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "rag-008",
+      "question": "Who can earn a work allowance before their Universal Credit is reduced?",
+      "error": null,
+      "answer": {
+        "answer": "According to the guidance, you get a work allowance if you or your partner are responsible for a child or young person, or are living with a disability or health condition that affects your ability to work. The work allowance is the amount you can earn before your Universal Credit starts to go down. It is up to \u00a3427 a month if you get help with housing costs through Universal Credit, or if you live in temporary accommodation arranged by your council because you're homeless. If neither of these applies, it is up to \u00a3710 a month.",
+        "cited_chunk_ids": [
+          "uc-how-your-wages-affect-your-payments#2",
+          "earnings#2"
+        ],
+        "covered": true
+      },
+      "retrieved": [
+        "uc-how-your-wages-affect-your-payments#2",
+        "earnings#2",
+        "health-what-you-could-get#1",
+        "housing-costs#12",
+        "health-what-you-could-get#4"
+      ],
+      "grade": {
+        "claims": [
+          {
+            "claim": "Work allowance if you or partner responsible for a child or young person",
+            "supported": true
+          },
+          {
+            "claim": "Work allowance if living with disability or health condition affecting ability to work",
+            "supported": true
+          },
+          {
+            "claim": "Work allowance is amount you can earn before UC goes down",
+            "supported": true
+          },
+          {
+            "claim": "Up to \u00a3427 a month if you get help with housing costs through UC",
+            "supported": true
+          },
+          {
+            "claim": "Up to \u00a3427 a month if in council-arranged temporary accommodation due to homelessness",
+            "supported": true
+          },
+          {
+            "claim": "Otherwise up to \u00a3710 a month",
+            "supported": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "rag-009",
+      "question": "Is statutory sick pay counted as earnings for Universal Credit?",
+      "error": null,
+      "answer": {
+        "answer": "Yes. The guidance says any statutory pay is treated as earnings in the same way as regular wages, and Statutory Sick Pay is on its list of statutory payments counted as earnings. The work allowance applies to statutory pay, if the person has one. For every \u00a31 received from these payments above the work allowance, Universal Credit goes down by 55p.",
+        "cited_chunk_ids": [
+          "earnings#2"
+        ],
+        "covered": true
+      },
+      "retrieved": [
+        "earnings#2",
+        "earnings#6",
+        "health-conditions-guide#11",
+        "earnings#8",
+        "earnings#1"
+      ],
+      "grade": {
+        "claims": [
+          {
+            "claim": "Statutory pay treated as earnings same as regular wages",
+            "supported": true
+          },
+          {
+            "claim": "Statutory Sick Pay is on list of statutory payments counted as earnings",
+            "supported": true
+          },
+          {
+            "claim": "Work allowance applies to statutory pay if person has one",
+            "supported": true
+          },
+          {
+            "claim": "UC goes down 55p per \u00a31 above work allowance",
+            "supported": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "rag-010",
+      "question": "What happens to Universal Credit if a claimant's monthly payday moves to avoid a weekend?",
+      "error": null,
+      "answer": {
+        "answer": "The guidance says Universal Credit can be affected if a claimant isn't paid in an assessment period, or is paid more than once in one. This can happen when a monthly payday changes. If someone is paid monthly and their payday moves, for example to avoid a weekend, their Universal Credit will usually be adjusted automatically so they get their usual amount. If it looks like they'll get too much or too little Universal Credit, they should tell DWP through their online account. In some circumstances it can then be adjusted so they get their usual amount.",
+        "cited_chunk_ids": [
+          "earnings#3"
+        ],
+        "covered": true
+      },
+      "retrieved": [
+        "earnings#3",
+        "earnings#4",
+        "uc-how-youre-paid#3",
+        "rented-housing-landlords#11",
+        "uc-how-youre-paid#2"
+      ],
+      "grade": {
+        "claims": [
+          {
+            "claim": "UC can be affected if not paid or paid more than once in an assessment period",
+            "supported": true
+          },
+          {
+            "claim": "This can happen when a monthly payday changes",
+            "supported": true
+          },
+          {
+            "claim": "If monthly payday moves, e.g. to avoid weekend, UC usually adjusted automatically to usual amount",
+            "supported": true
+          },
+          {
+            "claim": "If too much or too little UC expected, tell DWP via online account",
+            "supported": true
+          },
+          {
+            "claim": "In some circumstances UC can be adjusted to usual amount",
+            "supported": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "rag-011",
+      "question": "For how many days can a claimant self-certify before they need a fit note?",
+      "error": null,
+      "answer": {
+        "answer": "The guidance says a claimant can self-certify for the first 7 days of their illness. During that time they don't have to provide medical evidence such as a fit note. They must get a fit note if their health condition or disability limits how much they can work for longer than 7 days. For a temporary period of sickness, medical evidence must be provided from the 8th day.",
+        "cited_chunk_ids": [
+          "health-conditions-guide#3",
+          "health-conditions-guide#9"
+        ],
+        "covered": true
+      },
+      "retrieved": [
+        "health-conditions-guide#3",
+        "health-conditions-guide#9",
+        "health-conditions-guide#6"
+      ],
+      "grade": {
+        "claims": [
+          {
+            "claim": "Claimant can self-certify for first 7 days of illness",
+            "supported": true
+          },
+          {
+            "claim": "No medical evidence such as fit note needed during that time",
+            "supported": true
+          },
+          {
+            "claim": "Must get fit note if condition limits work for longer than 7 days",
+            "supported": true
+          },
+          {
+            "claim": "For temporary period of sickness, medical evidence required from 8th day",
+            "supported": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "rag-012",
+      "question": "When might a claimant need a Work Capability Assessment, and what form do they fill in first?",
+      "error": null,
+      "answer": {
+        "answer": "A claimant may need a Work Capability Assessment (WCA) if their health condition or disability limits how much work they can do for longer than 28 days. They may be referred sooner in some situations. These include pregnancy where there is a serious risk to their health or their unborn child's health, having or recovering from chemotherapy or radiotherapy for cancer, being in hospital for 24 hours or longer, being prevented from working by law, and certain treatments such as dialysis. Before the assessment they need to fill in a Capability for Work questionnaire, called a WCA50, which is posted to them. They should not fill it in until they are asked to. They may not need a WCA50 if they are moving from Employment and Support Allowance (ESA), and sometimes a decision can be made from the WCA50 and evidence without a WCA. People nearing the end of their life do not need a WCA.",
+        "cited_chunk_ids": [
+          "health-conditions-guide#4",
+          "health-conditions-guide#2",
+          "health-conditions-guide#5",
+          "health-what-you-could-get#3"
+        ],
+        "covered": true
+      },
+      "retrieved": [
+        "health-conditions-guide#4",
+        "health-conditions-guide#5",
+        "health-conditions-guide#6",
+        "health-what-you-could-get#3",
+        "health-conditions-guide#2"
+      ],
+      "grade": {
+        "claims": [
+          {
+            "claim": "May need WCA if condition limits work for longer than 28 days",
+            "supported": true
+          },
+          {
+            "claim": "May be referred sooner in some situations",
+            "supported": true
+          },
+          {
+            "claim": "Pregnancy with serious risk to health or unborn child",
+            "supported": true
+          },
+          {
+            "claim": "Having or recovering from chemotherapy or radiotherapy for cancer",
+            "supported": true
+          },
+          {
+            "claim": "In hospital for 24 hours or longer",
+            "supported": true
+          },
+          {
+            "claim": "Prevented from working by law",
+            "supported": true
+          },
+          {
+            "claim": "Certain treatments such as dialysis",
+            "supported": true
+          },
+          {
+            "claim": "Must complete Capability for Work questionnaire called WCA50 before assessment",
+            "supported": true
+          },
+          {
+            "claim": "WCA50 is posted to them",
+            "supported": true
+          },
+          {
+            "claim": "Should not fill it in until asked",
+            "supported": true
+          },
+          {
+            "claim": "May not need WCA50 if moving from ESA",
+            "supported": true
+          },
+          {
+            "claim": "Sometimes decision can be made from information and evidence without a WCA",
+            "supported": true
+          },
+          {
+            "claim": "People nearing end of life do not need a WCA",
+            "supported": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "rag-013",
+      "question": "Does a claimant who has been found to have LCWRA still need to send fit notes?",
+      "error": null,
+      "answer": {
+        "answer": "No. The guidance says that if you have LCW or LCWRA after a Work Capability Assessment, you do not need to get any more fit notes. It also says you may need another WCA if your WCA is due for a review or your condition changes.",
+        "cited_chunk_ids": [
+          "health-conditions-guide#6",
+          "health-conditions-guide#8"
+        ],
+        "covered": true
+      },
+      "retrieved": [
+        "health-conditions-guide#6",
+        "health-conditions-guide#3",
+        "health-conditions-guide#8",
+        "health-conditions-guide#4",
+        "health-conditions-guide#7"
+      ],
+      "grade": {
+        "claims": [
+          {
+            "claim": "With LCW or LCWRA after a WCA, no more fit notes needed",
+            "supported": true
+          },
+          {
+            "claim": "May need another WCA if due for review or condition changes",
+            "supported": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "rag-014",
+      "question": "How long after starting is the LCWRA extra money usually added to the payment?",
+      "error": null,
+      "answer": {
+        "answer": "If the Work Capability Assessment decision is LCWRA, the extra money is usually added 3 monthly assessment periods after the person started sending in medical evidence, such as fit notes, showing that their condition limits how much work they can do. Sometimes it can be added straight away, for example if the person has 12 months or less to live or is moving from Employment and Support Allowance (ESA) to Universal Credit.",
+        "cited_chunk_ids": [
+          "health-conditions-guide#7"
+        ],
+        "covered": true
+      },
+      "retrieved": [
+        "uc-what-youll-get#6",
+        "health-what-you-could-get#1",
+        "health-conditions-guide#7",
+        "health-conditions-guide#8",
+        "health-what-you-could-get#4"
+      ],
+      "grade": {
+        "claims": [
+          {
+            "claim": "LCWRA extra money usually added 3 monthly assessment periods after starting to submit medical evidence like fit notes",
+            "supported": true
+          },
+          {
+            "claim": "Can be added straight away if 12 months or less to live",
+            "supported": true
+          },
+          {
+            "claim": "Can be added straight away if moving from ESA to Universal Credit",
+            "supported": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "rag-015",
+      "question": "How long can a temporary period of sickness last, and when is medical evidence needed?",
+      "error": null,
+      "answer": {
+        "answer": "According to the guidance, a temporary period of sickness can last up to 14 days, and you must provide medical evidence from the 8th day of your sickness. For the first 7 days you can self-certify, which means you don't need a fit note. While you're treated as having a temporary period of sickness, you don't have to be available for work or search for work. This can happen twice in any 12-month period. If you have more than 2, you may need to be available for and search for work as agreed in your claimant commitment.",
+        "cited_chunk_ids": [
+          "health-conditions-guide#9",
+          "health-conditions-guide#3"
+        ],
+        "covered": true
+      },
+      "retrieved": [
+        "health-conditions-guide#9",
+        "health-conditions-guide#3"
+      ],
+      "grade": {
+        "claims": [
+          {
+            "claim": "Temporary period of sickness can last up to 14 days",
+            "supported": true
+          },
+          {
+            "claim": "Must provide medical evidence from the 8th day",
+            "supported": true
+          },
+          {
+            "claim": "Can self-certify for first 7 days without fit note",
+            "supported": true
+          },
+          {
+            "claim": "Don't have to be available for or search for work during temporary sickness",
+            "supported": true
+          },
+          {
+            "claim": "Can happen twice in any 12-month period",
+            "supported": true
+          },
+          {
+            "claim": "More than 2 may require availability and work search per claimant commitment",
+            "supported": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "rag-016",
+      "question": "What changes to their health must a claimant report?",
+      "error": null,
+      "answer": {
+        "answer": "The guidance says a claimant must tell Universal Credit if their condition has got better, if it has got worse, or if they have a new health condition. The list of changes to report also includes becoming too ill to work or to meet their work coach, and a medical professional saying they are nearing the end of life. Changes should be reported straight away by signing in to the Universal Credit account, because a delay could mean they are paid too much or too little, and any overpayment may have to be paid back. Someone found fit for work after a Work Capability Assessment only needs to get and report a new fit note if their health changes in a way that limits their ability to work, such as getting worse or developing a new condition.",
+        "cited_chunk_ids": [
+          "health-conditions-guide#10",
+          "uc-changes-of-circumstances#1",
+          "uc-changes-of-circumstances#2",
+          "health-conditions-guide#6"
+        ],
+        "covered": true
+      },
+      "retrieved": [
+        "health-conditions-guide#10",
+        "health-conditions-guide#3",
+        "uc-changes-of-circumstances#1",
+        "health-conditions-guide#6",
+        "uc-changes-of-circumstances#2"
+      ],
+      "grade": {
+        "claims": [
+          {
+            "claim": "Must tell UC if condition got better, worse, or new condition",
+            "supported": true
+          },
+          {
+            "claim": "Changes include becoming too ill to work or meet work coach",
+            "supported": true
+          },
+          {
+            "claim": "Changes include medical professional saying nearing end of life",
+            "supported": true
+          },
+          {
+            "claim": "Report changes straight away by signing in to account",
+            "supported": true
+          },
+          {
+            "claim": "Delay could mean paid too much or too little",
+            "supported": true
+          },
+          {
+            "claim": "Overpayment may have to be paid back",
+            "supported": true
+          },
+          {
+            "claim": "Fit for work after WCA: only get and report new fit note if health changes restricting ability to work, e.g. worse or new condition",
+            "supported": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "rag-017",
+      "question": "What changed about the LCWRA amount from 6 April 2026?",
+      "error": null,
+      "answer": {
+        "answer": "From 6 April 2026, the Universal Credit Act 2025 changed the LCWRA extra amount so that it is paid at 2 rates, a higher rate and a lower rate, instead of one. Which rate applies depends on when the health condition or disability was declared, whether it is severe and lifelong, and whether the person is nearing the end of their life. The higher amount applies if someone told DWP about their condition before 6 April 2026, was already getting LCWRA before that date, or had the ESA 'support group' component before then and kept it until claiming Universal Credit. It also applies at any time to anyone with a severe, lifelong condition or who is nearing the end of their life. The lower amount applies if all of these are true: the condition was declared on or after 6 April 2026, it is not severe and lifelong, the person is not nearing the end of their life, and any partner is not entitled to the higher amount. The retrieved guidance does not give the amounts for either rate.",
+        "cited_chunk_ids": [
+          "health-what-you-could-get#1",
+          "health-what-you-could-get#2",
+          "health-what-you-could-get#3"
+        ],
+        "covered": true
+      },
+      "retrieved": [
+        "health-what-you-could-get#2",
+        "health-what-you-could-get#1",
+        "health-what-you-could-get#4",
+        "health-conditions-guide#7",
+        "health-what-you-could-get#3"
+      ],
+      "grade": {
+        "claims": [
+          {
+            "claim": "From 6 April 2026 the Universal Credit Act 2025 changed LCWRA to 2 rates, higher and lower",
+            "supported": true
+          },
+          {
+            "claim": "Rate depends on when condition declared, severe and lifelong, nearing end of life",
+            "supported": true
+          },
+          {
+            "claim": "Higher amount if told DWP before 6 April 2026",
+            "supported": true
+          },
+          {
+            "claim": "Higher amount if already getting LCWRA before 6 April 2026",
+            "supported": true
+          },
+          {
+            "claim": "Higher amount if had ESA support group before 6 April 2026 and kept it until claiming UC",
+            "supported": true
+          },
+          {
+            "claim": "Higher amount at any time for severe lifelong condition or nearing end of life",
+            "supported": true
+          },
+          {
+            "claim": "Lower amount applies if all four conditions are true",
+            "supported": true
+          },
+          {
+            "claim": "Guidance does not give amounts for either rate",
+            "supported": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "rag-018",
+      "question": "Does someone who declared their health condition before 6 April 2026 get the higher LCWRA amount?",
+      "error": null,
+      "answer": {
+        "answer": "Yes. The guidance says you will get the higher LCWRA amount if you told DWP about your health condition or disability before 6 April 2026, whatever the date of the LCWRA decision. The higher amount is also paid if you were already getting LCWRA before 6 April 2026, or if you had the 'support group' component of income-related ESA before that date and kept getting it until you claimed Universal Credit. The lower amount only applies if all of these are true: the condition was declared on or after 6 April 2026, it is not severe and lifelong, you are not nearing the end of your life, and any partner is not entitled to the higher amount.",
+        "cited_chunk_ids": [
+          "health-what-you-could-get#2",
+          "health-what-you-could-get#3"
+        ],
+        "covered": true
+      },
+      "retrieved": [
+        "health-what-you-could-get#2",
+        "health-what-you-could-get#1",
+        "health-what-you-could-get#4",
+        "health-what-you-could-get#3",
+        "health-conditions-guide#7"
+      ],
+      "grade": {
+        "claims": [
+          {
+            "claim": "Higher LCWRA amount if condition told to DWP before 6 April 2026, regardless of decision date",
+            "supported": true
+          },
+          {
+            "claim": "Higher amount if already getting LCWRA before 6 April 2026",
+            "supported": true
+          },
+          {
+            "claim": "Higher amount if had ESA support group component before 6 April 2026 and kept it until claiming UC",
+            "supported": true
+          },
+          {
+            "claim": "Lower amount only if all four conditions apply (declared on/after 6 April 2026, not severe lifelong, not nearing end of life, partner not entitled to higher)",
+            "supported": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "rag-019",
+      "question": "When will a claimant get the lower LCWRA amount?",
+      "error": null,
+      "answer": {
+        "answer": "The guidance says a claimant gets the lower LCWRA amount only if all of these apply: they declare a health condition or disability on or after 6 April 2026, they do not have a severe, lifelong health condition, they are not nearing the end of their life, and their partner (if they have one) is not entitled to the higher LCWRA amount. The higher amount applies instead if any of these apply: they told DWP about their condition before 6 April 2026, they were already getting LCWRA before that date, or they had the ESA 'support group' component before 6 April 2026 and kept getting it until they claimed Universal Credit. These changes do not affect people who have been getting LCWRA since before 6 April 2026.",
+        "cited_chunk_ids": [
+          "health-what-you-could-get#3",
+          "health-what-you-could-get#2",
+          "health-what-you-could-get#1"
+        ],
+        "covered": true
+      },
+      "retrieved": [
+        "health-what-you-could-get#1",
+        "health-conditions-guide#7",
+        "health-what-you-could-get#4",
+        "health-conditions-guide#6",
+        "health-conditions-guide#8",
+        "health-what-you-could-get#2",
+        "health-what-you-could-get#3"
+      ],
+      "grade": {
+        "claims": [
+          {
+            "claim": "Lower LCWRA amount applies only if all listed conditions apply",
+            "supported": true
+          },
+          {
+            "claim": "Condition: declare health condition on or after 6 April 2026",
+            "supported": true
+          },
+          {
+            "claim": "Condition: no severe, lifelong health condition",
+            "supported": true
+          },
+          {
+            "claim": "Condition: not nearing end of life",
+            "supported": true
+          },
+          {
+            "claim": "Condition: partner not entitled to higher LCWRA amount",
+            "supported": true
+          },
+          {
+            "claim": "Higher amount if told DWP about condition before 6 April 2026",
+            "supported": true
+          },
+          {
+            "claim": "Higher amount if already getting LCWRA before 6 April 2026",
+            "supported": true
+          },
+          {
+            "claim": "Higher amount if had ESA support group component before 6 April 2026 and kept it until claiming UC",
+            "supported": true
+          },
+          {
+            "claim": "Changes do not affect people getting LCWRA since before 6 April 2026",
+            "supported": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "rag-020",
+      "question": "If both members of a couple have LCWRA, do they get two LCWRA amounts?",
+      "error": null,
+      "answer": {
+        "answer": "No. The guidance says that if you live with your partner and you both have LCWRA, you'll only get one extra monthly amount of LCWRA. If one of you is entitled to the higher amount, you will get the higher amount.",
+        "cited_chunk_ids": [
+          "health-what-you-could-get#4",
+          "health-conditions-guide#7"
+        ],
+        "covered": true
+      },
+      "retrieved": [
+        "health-what-you-could-get#4",
+        "health-what-you-could-get#1",
+        "health-conditions-guide#7",
+        "health-conditions-guide#6",
+        "uc-what-youll-get#6"
+      ],
+      "grade": {
+        "claims": [
+          {
+            "claim": "No (couple won't get two LCWRA amounts)",
+            "supported": true
+          },
+          {
+            "claim": "If you live with partner and both have LCWRA, only one extra monthly amount",
+            "supported": true
+          },
+          {
+            "claim": "If one is entitled to higher amount, you get the higher amount",
+            "supported": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "rag-021",
+      "question": "How is it decided whether a condition is severe and lifelong?",
+      "error": null,
+      "answer": {
+        "answer": "A health professional reviews your medical evidence as part of a Work Capability Assessment (WCA). You are treated as having a severe, lifelong health condition or disability if all of these apply: it means you cannot work, it will last your whole life, it will not get better, and a health professional has officially diagnosed it. If the WCA finds this, you get a letter after the assessment saying so, and you will not usually need another assessment. People nearing the end of their life do not need a WCA.",
+        "cited_chunk_ids": [
+          "health-what-you-could-get#3"
+        ],
+        "covered": true
+      },
+      "retrieved": [
+        "health-what-you-could-get#3",
+        "health-what-you-could-get#2",
+        "uc-what-youll-get#5",
+        "health-conditions-guide#6",
+        "health-conditions-guide#7"
+      ],
+      "grade": {
+        "claims": [
+          {
+            "claim": "Health professional reviews medical evidence as part of WCA",
+            "supported": true
+          },
+          {
+            "claim": "Treated as severe lifelong if cannot work, lifelong, won't improve, officially diagnosed",
+            "supported": true
+          },
+          {
+            "claim": "Letter after assessment if WCA finds severe lifelong condition",
+            "supported": true
+          },
+          {
+            "claim": "Will not usually need another assessment",
+            "supported": true
+          },
+          {
+            "claim": "People nearing end of life do not need a WCA",
+            "supported": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "rag-022",
+      "question": "Which housing costs can the housing amount in Universal Credit help pay for?",
+      "error": null,
+      "answer": {
+        "answer": "The guidance says the money you get for housing in Universal Credit can help pay for: rent to a private landlord; rent and service charges if you rent from a housing association or local authority, for example council housing; and service charges if you or your partner own the property you live in. For homeowners, you might be able to get help with your service charge if you own a leasehold property and have been on Universal Credit for 9 months. You cannot get this help if you have income from a job (employed or self-employed), a tax refund, Statutory Sick Pay, or statutory maternity, paternity, adoption or shared parental pay.",
+        "cited_chunk_ids": [
+          "housing-costs#1",
+          "housing-costs#17"
+        ],
+        "covered": true
+      },
+      "retrieved": [
+        "housing-costs#1",
+        "housing-costs#11",
+        "housing-costs#17",
+        "rented-housing-landlords#5",
+        "housing-costs#5"
+      ],
+      "grade": {
+        "claims": [
+          {
+            "claim": "Housing money can help pay rent to a private landlord",
+            "supported": true
+          },
+          {
+            "claim": "Can help pay rent and service charges if renting from housing association or local authority",
+            "supported": true
+          },
+          {
+            "claim": "Can help pay service charges if you or partner own the property",
+            "supported": true
+          },
+          {
+            "claim": "Homeowners might get help with service charge if leasehold and on UC for 9 months",
+            "supported": true
+          },
+          {
+            "claim": "Cannot get help if income from job (employed or self-employed)",
+            "supported": true
+          },
+          {
+            "claim": "Cannot get help if income from tax refund",
+            "supported": true
+          },
+          {
+            "claim": "Cannot get help if income from Statutory Sick Pay",
+            "supported": true
+          },
+          {
+            "claim": "Cannot get help if income from statutory maternity, paternity, adoption or shared parental pay",
+            "supported": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "rag-023",
+      "question": "If a claimant moves home, which housing costs is the housing amount based on?",
+      "error": null,
+      "answer": {
+        "answer": "The guidance says that if a claimant changes address, the amount they get for housing each month is based on their housing costs at the end of their assessment period. If a landlord is getting a managed payment, that payment stops from the end of the assessment period before the claimant changed address.",
+        "cited_chunk_ids": [
+          "housing-costs#4",
+          "rented-housing-landlords#16"
+        ],
+        "covered": true
+      },
+      "retrieved": [
+        "housing-costs#16",
+        "rented-housing-landlords#17",
+        "housing-costs#13",
+        "housing-costs#3",
+        "housing-costs#10",
+        "housing-costs#4",
+        "rented-housing-landlords#16",
+        "housing-costs#9"
+      ],
+      "grade": {
+        "claims": [
+          {
+            "claim": "Housing amount after address change based on housing costs at end of assessment period",
+            "supported": true
+          },
+          {
+            "claim": "Managed payment stops from end of assessment period before claimant changed address",
+            "supported": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "rag-024",
+      "question": "How much housing support can a single person under 35 who lives alone usually get?",
+      "error": null,
+      "answer": {
+        "answer": "If you are under 35 and do not live with a partner or children, you'll usually only be able to claim for a single room in a shared house, known as the Local Housing Allowance shared accommodation rate (SAR). The guidance gives no fixed amount, because the rate depends on the area. You can check it with the Local Housing Allowance tool by choosing 'shared accommodation' for the number of bedrooms. You can get more than the SAR if, for example, you are a care leaver under 25, or you have previously lived in a hostel for homeless people for at least 3 months in total. Other exceptions are being an ex-offender managed under an active MAPPA, getting the PIP daily living component, getting the DLA care component at the middle or highest rate, getting Attendance Allowance, Constant Attendance Allowance or Armed Forces Independence Payment, or being a victim of domestic abuse or modern slavery.",
+        "cited_chunk_ids": [
+          "housing-costs#6"
+        ],
+        "covered": true
+      },
+      "retrieved": [
+        "housing-costs#6",
+        "housing-costs#7",
+        "housing-costs#8",
+        "housing-costs#12",
+        "rented-housing-landlords#17"
+      ],
+      "grade": {
+        "claims": [
+          {
+            "claim": "Under 35 without partner or children usually only claim for single room in shared house",
+            "supported": true
+          },
+          {
+            "claim": "This is called the LHA shared accommodation rate (SAR)",
+            "supported": true
+          },
+          {
+            "claim": "Guidance gives no fixed amount; rate depends on area",
+            "supported": true
+          },
+          {
+            "claim": "Check via LHA tool selecting 'shared accommodation' for bedrooms",
+            "supported": true
+          },
+          {
+            "claim": "Care leaver under 25 can get more than SAR",
+            "supported": true
+          },
+          {
+            "claim": "Lived in homeless hostel at least 3 months total can get more",
+            "supported": true
+          },
+          {
+            "claim": "Ex-offender managed under active MAPPA is exception",
+            "supported": true
+          },
+          {
+            "claim": "Getting PIP daily living component is exception",
+            "supported": true
+          },
+          {
+            "claim": "DLA care component at middle or highest rate is exception",
+            "supported": true
+          },
+          {
+            "claim": "Attendance Allowance, Constant Attendance Allowance or Armed Forces Independence Payment are exceptions",
+            "supported": true
+          },
+          {
+            "claim": "Victim of domestic abuse or modern slavery is exception",
+            "supported": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "rag-025",
+      "question": "What can a claimant do if they are behind on their rent?",
+      "error": null,
+      "answer": {
+        "answer": "According to the guidance, if a claimant is behind on their rent, the money they get for housing can be sent straight to their landlord. This is a type of alternative payment arrangement (APA) called a 'managed payment to landlord'. The claimant can apply for an APA through their work coach, and the landlord can also apply. The claimant could also apply for an advance or hardship payment from their main Universal Credit payment. If the landlord asks for an APA, the claimant gets an email or text and must sign in within 7 days to say whether they object. Their Universal Credit payments stop until a decision is made, though they might be able to get financial support.",
+        "cited_chunk_ids": [
+          "housing-costs#9"
+        ],
+        "covered": true
+      },
+      "retrieved": [
+        "housing-costs#9",
+        "housing-costs#14",
+        "rented-housing-landlords#14",
+        "rented-housing-landlords#9",
+        "rented-housing-landlords#12"
+      ],
+      "grade": {
+        "claims": [
+          {
+            "claim": "If behind on rent, housing money can be sent directly to landlord",
+            "supported": true
+          },
+          {
+            "claim": "This is an APA called 'managed payment to landlord'",
+            "supported": true
+          },
+          {
+            "claim": "Claimant can apply for APA through work coach",
+            "supported": true
+          },
+          {
+            "claim": "Landlord can also apply",
+            "supported": true
+          },
+          {
+            "claim": "Claimant could apply for advance or hardship payment from main UC payment",
+            "supported": true
+          },
+          {
+            "claim": "If landlord asks for APA, claimant gets email or text",
+            "supported": true
+          },
+          {
+            "claim": "Claimant must sign in within 7 days to say whether they object",
+            "supported": true
+          },
+          {
+            "claim": "UC payments stop until decision is made",
+            "supported": true
+          },
+          {
+            "claim": "Claimant might be able to get financial support",
+            "supported": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "rag-026",
+      "question": "What evidence of their rent does a private tenant need to provide?",
+      "error": null,
+      "answer": {
+        "answer": "A private rented sector tenant must provide evidence of their rent liability and proof that they are living in the property. If they have no written tenancy agreement or rent book, DWP may accept a letter from the landlord or letting agent confirming the current rent and service charges. The evidence should confirm the tenant's and landlord's names, addresses and contact details, the property address, the date the tenancy began and how long the term is, the amount of rent and how often it is paid, and any deposit amounts payable. If the tenant has no other evidence that they live there, they may ask the landlord to confirm it in writing. If the tenant has to attend an interview, they might be asked to bring evidence such as a current tenancy agreement, rent statement or rent book, a signed letter from the landlord (saying they live there, pay rent and are living there legally), and details of any service charges they are responsible for.",
+        "cited_chunk_ids": [
+          "rented-housing-landlords#3",
+          "housing-costs#19"
+        ],
+        "covered": true
+      },
+      "retrieved": [
+        "rented-housing-landlords#3",
+        "housing-costs#19",
+        "rented-housing-landlords#2",
+        "rented-housing-landlords#15",
+        "rented-housing-landlords#8"
+      ],
+      "grade": {
+        "claims": [
+          {
+            "claim": "PRS tenant must provide evidence of rent liability and proof of living in property",
+            "supported": true
+          },
+          {
+            "claim": "Without written agreement or rent book, DWP may accept landlord/agent letter confirming rent and service charges",
+            "supported": true
+          },
+          {
+            "claim": "Evidence should confirm names, addresses, contact details of tenant and landlord",
+            "supported": true
+          },
+          {
+            "claim": "Evidence should confirm property address",
+            "supported": true
+          },
+          {
+            "claim": "Evidence should confirm tenancy start date and term length",
+            "supported": true
+          },
+          {
+            "claim": "Evidence should confirm rent amount and frequency",
+            "supported": true
+          },
+          {
+            "claim": "Evidence should confirm deposit amounts payable",
+            "supported": true
+          },
+          {
+            "claim": "Tenant may ask landlord to confirm in writing they live there if no other evidence",
+            "supported": true
+          },
+          {
+            "claim": "At interview might be asked to bring tenancy agreement, rent statement or rent book",
+            "supported": true
+          },
+          {
+            "claim": "Might be asked to bring signed landlord letter saying they live there, pay rent, live there legally",
+            "supported": true
+          },
+          {
+            "claim": "Might be asked to bring details of service charges they're responsible for",
+            "supported": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "rag-027",
+      "question": "How is a monthly rent worked out if the rent is paid weekly?",
+      "error": null,
+      "answer": {
+        "answer": "Universal Credit is paid monthly, so if rent is paid weekly, the monthly amount is worked out by multiplying the weekly rent by 52 and then dividing by 12. Universal Credit uses a 52-week year unless rent is charged over fewer than 52 weeks. If the tenancy has rent-free weeks, those weeks are taken off the 52. For example, with 4 rent-free weeks, the weekly rent is multiplied by 48 and divided by 12.",
+        "cited_chunk_ids": [
+          "rented-housing-landlords#4"
+        ],
+        "covered": true
+      },
+      "retrieved": [
+        "rented-housing-landlords#4",
+        "rented-housing-landlords#8",
+        "rented-housing-landlords#2",
+        "housing-costs#10",
+        "housing-costs#15"
+      ],
+      "grade": {
+        "claims": [
+          {
+            "claim": "Universal Credit is paid monthly",
+            "supported": true
+          },
+          {
+            "claim": "Weekly rent multiplied by 52 then divided by 12 for monthly amount",
+            "supported": true
+          },
+          {
+            "claim": "UC uses 52-week year unless rent charged over fewer than 52 weeks",
+            "supported": true
+          },
+          {
+            "claim": "Rent-free weeks are deducted from 52",
+            "supported": true
+          },
+          {
+            "claim": "With 4 rent-free weeks, weekly rent multiplied by 48 and divided by 12",
+            "supported": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "rag-028",
+      "question": "How should a social housing tenant tell Universal Credit about their annual rent increase?",
+      "error": null,
+      "answer": {
+        "answer": "According to the guidance for landlords, social housing tenants should not use the 'Report a change of circumstances' process to tell DWP about their annual rent change. Instead, they should complete the 'Confirm your housing costs' to-do in their Universal Credit online account, and only once their rent has actually gone up. This to-do appears in the account when their housing costs change. The guidance also says social landlords' rent change letters should clearly give the 'date of change' and explain these steps to the tenant.",
+        "cited_chunk_ids": [
+          "rented-housing-landlords#15"
+        ],
+        "covered": true
+      },
+      "retrieved": [
+        "rented-housing-landlords#15",
+        "uc-changes-of-circumstances#2",
+        "rented-housing-landlords#3",
+        "rented-housing-landlords#2",
+        "housing-costs#1"
+      ],
+      "grade": {
+        "claims": [
+          {
+            "claim": "Social housing tenants should not use 'Report a change of circumstances' for annual rent change",
+            "supported": true
+          },
+          {
+            "claim": "They should complete 'Confirm your housing costs' to-do in online account",
+            "supported": true
+          },
+          {
+            "claim": "Only once rent has actually gone up",
+            "supported": true
+          },
+          {
+            "claim": "To-do appears when housing costs change",
+            "supported": true
+          },
+          {
+            "claim": "Social landlords' rent change letters should clearly give the 'date of change'",
+            "supported": true
+          },
+          {
+            "claim": "Letters should explain these steps to the tenant",
+            "supported": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "rag-029",
+      "question": "Which changes must a claimant report, for example their rent going up or down?",
+      "error": null,
+      "answer": {
+        "answer": "Claimants need to report changes as soon as they happen, so they keep getting the right amount; a delay could mean getting too little or too much, and any overpayment has to be paid back. The guidance lists changes such as finding or finishing a job, having a child, moving in with a partner, starting to care for a child or disabled person, a child aged 16 to 19 stopping or restarting education or training, changing mobile number, email address or bank details, moving to a new address, going outside Great Britain (or Northern Ireland, if they live there) for any length of time, rent going up or down, changes to a health condition, becoming too ill to work or to meet their work coach, a medical professional saying they're nearing the end of life, changes to earnings (only if self-employed), changes to savings, investments and how much money they have, and changes to immigration status if not a British citizen. For annual rent changes from social landlords, the landlord guidance says tenants must not use the 'Report a change of circumstances' process. Instead, they should complete the 'Confirm your housing costs' to-do in their online account, and only once their rent has increased. Giving wrong information or not reporting a change could lead to court action or a penalty.",
+        "cited_chunk_ids": [
+          "uc-changes-of-circumstances#1",
+          "rented-housing-landlords#15"
+        ],
+        "covered": true
+      },
+      "retrieved": [
+        "rented-housing-landlords#15",
+        "uc-changes-of-circumstances#1",
+        "rented-housing-landlords#16",
+        "rented-housing-landlords#1",
+        "housing-costs#19"
+      ],
+      "grade": {
+        "claims": [
+          {
+            "claim": "Report changes as soon as they happen to keep getting right amount",
+            "supported": true
+          },
+          {
+            "claim": "Delay could mean too little or too much",
+            "supported": true
+          },
+          {
+            "claim": "Overpayment must be paid back",
+            "supported": true
+          },
+          {
+            "claim": "Listed changes include job, child, partner, caring, child 16-19 education",
+            "supported": true
+          },
+          {
+            "claim": "Changing mobile, email, bank details, address",
+            "supported": true
+          },
+          {
+            "claim": "Going outside Great Britain or Northern Ireland for any length of time",
+            "supported": true
+          },
+          {
+            "claim": "Rent going up or down, health condition, too ill to work or meet work coach",
+            "supported": true
+          },
+          {
+            "claim": "Medical professional says nearing end of life",
+            "supported": true
+          },
+          {
+            "claim": "Earnings changes only if self-employed",
+            "supported": true
+          },
+          {
+            "claim": "Changes to savings, investments, money; immigration status if not British",
+            "supported": true
+          },
+          {
+            "claim": "Social landlord rent change: tenants must not use 'Report a change of circumstances'",
+            "supported": true
+          },
+          {
+            "claim": "Tenants should complete 'Confirm your housing costs' to-do only once rent has increased",
+            "supported": true
+          },
+          {
+            "claim": "Wrong information or not reporting could lead to court or penalty",
+            "supported": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "rag-030",
+      "question": "What happens if a claimant has been paid too much Universal Credit?",
+      "error": null,
+      "answer": {
+        "answer": "The guidance says a claimant may have to repay the money if they did not report a change straight away, gave wrong information, or were overpaid by mistake. It also says that if a change is reported late and they get too much Universal Credit, they will have to pay back any money they were overpaid. Separately, giving wrong information or not reporting a change could lead to being taken to court or having to pay a penalty. For how to repay, the guidance points to a separate page about repaying money owed from a benefit overpayment, but these results don't include the repayment details.",
+        "cited_chunk_ids": [
+          "uc-changes-of-circumstances#2",
+          "uc-changes-of-circumstances#1"
+        ],
+        "covered": true
+      },
+      "retrieved": [
+        "uc-changes-of-circumstances#2",
+        "earnings#3",
+        "uc-changes-of-circumstances#1",
+        "earnings#1",
+        "uc-how-youre-paid#3"
+      ],
+      "grade": {
+        "claims": [
+          {
+            "claim": "May have to repay if did not report change straight away, gave wrong info, or overpaid by mistake",
+            "supported": true
+          },
+          {
+            "claim": "If change reported late and overpaid, must pay back overpayment",
+            "supported": true
+          },
+          {
+            "claim": "Wrong info or not reporting could lead to court or penalty",
+            "supported": true
+          },
+          {
+            "claim": "Guidance points to separate page on repaying benefit overpayment",
+            "supported": true
+          },
+          {
+            "claim": "Results don't include repayment details",
+            "supported": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "rag-031",
+      "question": "How long does the first Universal Credit payment usually take?",
+      "error": null,
+      "answer": {
+        "answer": "According to the guidance, the first Universal Credit payment usually takes around 5 weeks. The first assessment period starts on the day you claim and lasts one month, and payment usually arrives 7 days after each assessment period ends. The guidance for landlords says the same thing another way: the first payment usually arrives one month and 7 days after the claim is made. If someone needs money while they wait, they can apply for an advance.",
+        "cited_chunk_ids": [
+          "uc-how-youre-paid#2",
+          "rented-housing-landlords#2"
+        ],
+        "covered": true
+      },
+      "retrieved": [
+        "uc-how-youre-paid#2",
+        "uc-how-youre-paid#3",
+        "rented-housing-landlords#6",
+        "rented-housing-landlords#17",
+        "rented-housing-landlords#2"
+      ],
+      "grade": {
+        "claims": [
+          {
+            "claim": "First payment usually takes around 5 weeks",
+            "supported": true
+          },
+          {
+            "claim": "First assessment period starts on the day you claim",
+            "supported": true
+          },
+          {
+            "claim": "Assessment period lasts one month",
+            "supported": true
+          },
+          {
+            "claim": "Payment usually arrives 7 days after each assessment period ends",
+            "supported": true
+          },
+          {
+            "claim": "Landlord guidance: first payment one month and 7 days after claim",
+            "supported": true
+          },
+          {
+            "claim": "Can apply for an advance while waiting",
+            "supported": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "rag-032",
+      "question": "What happens if a claimant's payment date falls on a weekend?",
+      "error": null,
+      "answer": {
+        "answer": "According to the guidance, if a claimant's Universal Credit payment date falls on a weekend, they're paid on the working day before. After the first payment, Universal Credit is paid on the same date every month. The guidance also says the payment may come early if it's due between Thursday 24 December 2026 and Monday 4 January 2027.",
+        "cited_chunk_ids": [
+          "uc-how-youre-paid#3"
+        ],
+        "covered": true
+      },
+      "retrieved": [
+        "uc-how-youre-paid#3",
+        "rented-housing-landlords#11",
+        "earnings#3",
+        "uc-how-youre-paid#1",
+        "uc-changes-of-circumstances#1"
+      ],
+      "grade": {
+        "claims": [
+          {
+            "claim": "Weekend payment date paid on working day before",
+            "supported": true
+          },
+          {
+            "claim": "After first payment, paid same date every month",
+            "supported": true
+          },
+          {
+            "claim": "Payment may come early if due between 24 Dec 2026 and 4 Jan 2027",
+            "supported": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "rag-033",
+      "question": "Can a claimant ask for the rent part of their payment to go straight to their landlord?",
+      "error": null,
+      "answer": {
+        "answer": "Yes. A claimant who needs help managing a single monthly payment can ask for an alternative payment arrangement (APA), which can mean their rent is paid directly to their landlord. They should contact Universal Credit to ask for one after they've made a claim, and Universal Credit decides based on their circumstances. An APA is more likely for things like rent arrears, addiction problems, mental health issues, learning difficulties, experience of homelessness or experience of domestic abuse. If they're behind on rent, they can apply for a 'managed payment to landlord' through their work coach, and the landlord can also apply. A managed payment can start from day one of the claim or at any point during it.",
+        "cited_chunk_ids": [
+          "uc-how-youre-paid#4",
+          "housing-costs#14",
+          "rented-housing-landlords#8"
+        ],
+        "covered": true
+      },
+      "retrieved": [
+        "rented-housing-landlords#8",
+        "housing-costs#14",
+        "uc-how-youre-paid#4",
+        "housing-costs#9",
+        "housing-costs#20"
+      ],
+      "grade": {
+        "claims": [
+          {
+            "claim": "Claimant needing help managing single monthly payment can ask for an APA",
+            "supported": true
+          },
+          {
+            "claim": "APA can mean rent paid directly to landlord",
+            "supported": true
+          },
+          {
+            "claim": "Contact Universal Credit after making a claim to ask for APA",
+            "supported": true
+          },
+          {
+            "claim": "Universal Credit decides based on circumstances",
+            "supported": true
+          },
+          {
+            "claim": "APA more likely for rent arrears, addiction, mental health, learning difficulties, homelessness, domestic abuse",
+            "supported": true
+          },
+          {
+            "claim": "If behind on rent, can apply for managed payment to landlord through work coach",
+            "supported": true
+          },
+          {
+            "claim": "Landlord can also apply",
+            "supported": true
+          },
+          {
+            "claim": "Managed payment can start from day one or any point during claim",
+            "supported": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "rag-034",
+      "question": "How much Pension Credit can a claimant get?",
+      "error": null,
+      "answer": {
+        "answer": "Not covered by the guidance.",
+        "cited_chunk_ids": [],
+        "covered": false
+      },
+      "retrieved": [
+        "earnings#7",
+        "earnings#8",
+        "housing-costs#8",
+        "housing-costs#12",
+        "uc-what-youll-get#6"
+      ],
+      "grade": null
+    },
+    {
+      "id": "rag-035",
+      "question": "How much Child Benefit is paid for a second child?",
+      "error": null,
+      "answer": {
+        "answer": "Not covered by the guidance.",
+        "cited_chunk_ids": [],
+        "covered": false
+      },
+      "retrieved": [
+        "uc-what-youll-get#3",
+        "uc-what-youll-get#6",
+        "uc-what-youll-get#2",
+        "uc-how-youre-paid#3",
+        "earnings#2"
+      ],
+      "grade": null
+    },
+    {
+      "id": "rag-036",
+      "question": "What is the full rate of the new State Pension?",
+      "error": null,
+      "answer": {
+        "answer": "Not covered by the guidance.",
+        "cited_chunk_ids": [],
+        "covered": false
+      },
+      "retrieved": [
+        "uc-what-youll-get#8",
+        "uc-what-youll-get#6",
+        "housing-costs#8",
+        "uc-what-youll-get#1",
+        "earnings#7"
+      ],
+      "grade": null
+    },
+    {
+      "id": "rag-037",
+      "question": "Who is eligible for the Winter Fuel Payment?",
+      "error": null,
+      "answer": {
+        "answer": "Not covered by the guidance.",
+        "cited_chunk_ids": [],
+        "covered": false
+      },
+      "retrieved": [
+        "rented-housing-landlords#9",
+        "uc-what-youll-get#6"
+      ],
+      "grade": null
+    },
+    {
+      "id": "rag-038",
+      "question": "How does a claimant apply for a Blue Badge for parking?",
+      "error": null,
+      "answer": {
+        "answer": "Not covered by the guidance.",
+        "cited_chunk_ids": [],
+        "covered": false
+      },
+      "retrieved": [
+        "rented-housing-landlords#10",
+        "housing-costs#2"
+      ],
+      "grade": null
+    }
+  ],
+  "metrics": [
+    {
+      "name": "retrieval hit rate",
+      "value": 0.9090909090909091,
+      "target": 0.9,
+      "higher_is_better": true,
+      "passed": true,
+      "detail": "30/33"
+    },
+    {
+      "name": "citation accuracy",
+      "value": 1.0,
+      "target": 1.0,
+      "higher_is_better": true,
+      "passed": true,
+      "detail": "63/63"
+    },
+    {
+      "name": "faithfulness",
+      "value": 1.0,
+      "target": 0.95,
+      "higher_is_better": true,
+      "passed": true,
+      "detail": "33/33"
+    },
+    {
+      "name": "not covered accuracy",
+      "value": 1.0,
+      "target": 1.0,
+      "higher_is_better": true,
+      "passed": true,
+      "detail": "5/5"
+    }
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "name": "ucj-frontend-build",
+  "private": true,
+  "description": "Builds ui/static/app.css from GOV.UK Frontend. Only needed to rebuild the CSS: the app never runs Node.",
+  "scripts": {
+    "build": "sh build.sh"
+  },
+  "devDependencies": {
+    "govuk-frontend": "6.3.0",
+    "sass": "1.94.2"
+  }
+}

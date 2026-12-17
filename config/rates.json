@@ -1,0 +1,18 @@
+{
+  "tax_year": "2026/27",
+  "checked_on": "2026-12-17",
+  "note": "All money in pence. The only place amounts live: update each April. taper_rate is a fraction.",
+  "amounts": {
+    "standard_single_under_25":       { "pence": 33858, "source": "data/guidance/uc-what-youll-get.md" },
+    "standard_single_25_plus":        { "pence": 42490, "source": "data/guidance/uc-what-youll-get.md" },
+    "standard_couple_under_25":       { "pence": 52834, "source": "data/guidance/uc-what-youll-get.md" },
+    "standard_couple_25_plus":        { "pence": 66697, "source": "data/guidance/uc-what-youll-get.md" },
+    "child":                          { "pence": 30394, "source": "data/guidance/uc-what-youll-get.md" },
+    "lcwra_higher":                   { "pence": 42980, "source": "data/guidance/uc-what-youll-get.md" },
+    "lcwra_lower":                    { "pence": 21726, "source": "data/guidance/uc-what-youll-get.md" },
+    "work_allowance_with_housing":    { "pence": 42700, "source": "data/guidance/uc-how-your-wages-affect-your-payments.md" },
+    "work_allowance_without_housing": { "pence": 71000, "source": "data/guidance/uc-how-your-wages-affect-your-payments.md" },
+    "rent_evidence_threshold":        { "pence": 5000,  "source": "project rule (not GOV.UK): a rent increase above this needs evidence" }
+  },
+  "taper_rate": { "value": 0.55, "source": "data/guidance/earnings.md" }
+}

@@ -1,0 +1,12 @@
+{% extends "layout.html" %}
+{% block title %}Sorry, there is a problem with the service{% endblock %}
+{% block content %}
+<div class="govuk-grid-row">
+  <div class="govuk-grid-column-two-thirds">
+    <h1 class="govuk-heading-l">Sorry, there is a problem with the service</h1>
+    <p class="govuk-body">Try again later.</p>
+    <p class="govuk-body">Nothing was posted and no change was applied because of this error.</p>
+    <p class="govuk-body"><a class="govuk-link" href="{{ root }}/">Go to the messages to review</a>.</p>
+  </div>
+</div>
+{% endblock %}

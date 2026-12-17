@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Review the reply – UC journal assistant</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+a{color:#1d70b8;text-decoration:underline;text-underline-offset:.1578em;text-decoration-thickness:max(1px,.0625rem)}
+a:hover{color:#003078;text-decoration-thickness:max(3px,.1875rem)}
+a:focus,button:focus,input:focus,textarea:focus,summary:focus{outline:3px solid #ffdd00;outline-offset:0;box-shadow:inset 0 0 0 2px #0b0c0c}
+.t{border-collapse:separate;border-spacing:0;overflow:clip}
+.t th,.t td{border-bottom:1px solid #b1b4b6;padding:10px 20px 10px 0;text-align:left;vertical-align:top}
+.t th:last-child,.t td:last-child{padding-right:0}
+.sl{display:grid;grid-template-columns:30% 1fr;margin:0}
+.sl dt,.sl dd{margin:0;padding:10px 20px 10px 0;border-bottom:1px solid #b1b4b6}
+.sl dt{font-weight:700}
+mark{background:#fff7bf;color:#0b0c0c;padding:0 2px;box-shadow:0 2px 0 #b58800}
+summary{cursor:pointer;color:#1d70b8;text-decoration:underline}
+</style>
+</helmet>
+<div style="font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; color: #0b0c0c; background: #ffffff; font-size: 19px; line-height: 1.32; min-height: 100vh">
+  <div style="background: #f4f8fb; border-bottom: 1px solid #8eb8dc">
+    <div style="max-width: 960px; margin: 0 auto; padding: 0 30px; display: flex; flex-wrap: wrap; align-items: center; gap: 0 30px">
+      <a href="Main.dc.html" style="color: #0b0c0c; text-decoration: none; font-weight: 700; padding: 15px 0">UC journal assistant</a>
+      <nav aria-label="Menu" style="display: flex; flex-wrap: wrap; gap: 0 30px; flex: 1 1 auto">
+        <a href="Main.dc.html" aria-current="page" style="color: #0b0c0c; text-decoration: none; font-weight: 700; padding: 15px 0 11px; border-bottom: 4px solid #1d70b8">Queue</a>
+        <a href="#" style="padding: 15px 0">Metrics</a>
+      </nav>
+      <p style="margin: 0; font-size: 16px; padding: 15px 0">Case manager: Sam Ridley <a href="#">(change)</a></p>
+    </div>
+  </div>
+  <div style="max-width: 960px; margin: 0 auto; padding: 0 30px">
+    <div style="padding: 10px 0; border-bottom: 1px solid #b1b4b6; font-size: 16px; display: flex; gap: 10px; align-items: baseline">
+      <strong style="display: inline-block; padding: 2px 8px 3px; background: #bbd4ea; color: #0c2d4a; font-weight: 400">Prototype</strong>
+      <span>Sample data only. This is a training project, not a government service.</span>
+    </div>
+    <a href="Main.dc.html" style="display: inline-block; margin-top: 15px; font-size: 16px; color: #0b0c0c">‹ Back to messages</a>
+    <main id="main-content" style="padding: 30px 0 60px">
+      <sc-if value="{{ showError }}" hint-placeholder-val="{{ false }}">
+        <div role="alert" tabindex="-1" style="border: 5px solid #ca3535; padding: 20px; margin-bottom: 40px">
+          <h2 style="margin: 0 0 15px; font-size: 24px">There is a problem</h2>
+          <a href="#decision" style="color: #ca3535; font-weight: 700">Select what you want to do with this reply</a>
+        </div>
+      </sc-if>
+      <span style="display: block; color: #505a5f; font-size: 24px; margin-bottom: 5px">Message 41 – Alex Marlow</span>
+      <h1 style="margin: 0 0 30px; font-size: 48px; line-height: 1.04">Review the reply</h1>
+
+      <dl class="sl" style="margin-bottom: 40px">
+        <dt>Claimant</dt><dd>Alex Marlow (claimant 1)</dd>
+        <dt>Received</dt><dd>17 December 2026 at 7:20am</dd>
+        <dt>Waiting</dt><dd>4 hours 10 minutes</dd>
+        <dt>Status</dt><dd><strong style="display: inline-block; padding: 2px 8px 3px; background: #e8f1f8; color: #0c2d4a; font-size: 16px; font-weight: 400">Awaiting approval</strong></dd>
+        <dt>Health status</dt><dd>None recorded</dd>
+      </dl>
+
+      <h2 style="margin: 0 0 20px; font-size: 36px; line-height: 1.11">Their message</h2>
+      <div style="border-left: 10px solid #b1b4b6; padding: 15px 20px; margin-bottom: 40px; max-width: 640px">
+        <p style="margin: 0">Hi, <mark>my landlord has put my rent up to £650 a month from 1 November</mark> <strong>[1]</strong>. Do I need to send you anything? Also <mark>my last payment was £1,024.90 and I don't understand how you worked it out</mark> <strong>[2]</strong>. Thanks, Alex</p>
+      </div>
+
+      <h2 style="margin: 0 0 20px; font-size: 36px; line-height: 1.11">Issues found</h2>
+      <div style="display: flex; flex-direction: column; gap: 20px; margin-bottom: 40px">
+        <section style="border: 1px solid #b1b4b6">
+          <div style="background: #f3f2f1; padding: 15px 20px; display: flex; flex-wrap: wrap; gap: 15px; align-items: center">
+            <h3 style="margin: 0; font-size: 19px">1. Rent change</h3>
+            <strong style="display: inline-block; padding: 2px 8px 3px; background: #efdfed; color: #491644; font-size: 16px; font-weight: 400">Rent</strong>
+          </div>
+          <dl class="sl" style="padding: 0 20px">
+            <dt>Summary</dt><dd>Rent rose from £600.00 to £650.00 a month from 1 November 2026.</dd>
+            <dt>From their words</dt><dd>“my landlord has put my rent up to £650 a month from 1 November”</dd>
+            <dt style="border-bottom: 0">Result</dt><dd style="border-bottom: 0">Change proposed (below)</dd>
+          </dl>
+        </section>
+        <section style="border: 1px solid #b1b4b6">
+          <div style="background: #f3f2f1; padding: 15px 20px; display: flex; flex-wrap: wrap; gap: 15px; align-items: center">
+            <h3 style="margin: 0; font-size: 19px">2. Payment query</h3>
+            <strong style="display: inline-block; padding: 2px 8px 3px; background: #bbd4ea; color: #0c2d4a; font-size: 16px; font-weight: 400">Payment</strong>
+          </div>
+          <dl class="sl" style="padding: 0 20px">
+            <dt>Summary</dt><dd>Wants to know how the last payment of £1,024.90 was worked out.</dd>
+            <dt>From their words</dt><dd>“my last payment was £1,024.90 and I don't understand how you worked it out”</dd>
+            <dt style="border-bottom: 0">Result</dt><dd style="border-bottom: 0">Answered in the draft; all figures checked</dd>
+          </dl>
+        </section>
+      </div>
+
+      <div style="display: flex; flex-wrap: wrap; gap: 30px; margin-bottom: 40px">
+        <div style="flex: 2 1 480px; min-width: 0">
+          <h2 style="margin: 0 0 20px; font-size: 36px; line-height: 1.11">Draft reply</h2>
+          <div style="border: 1px solid #b1b4b6; padding: 20px">
+            <p style="margin: 0 0 15px">Thank you for your message.</p>
+            <p style="margin: 0 0 15px">Your last payment of £1,024.90 was made up of your standard allowance of £424.90 and £600.00 towards your rent. Nothing was taken off for earnings or deductions. <sup>[1]</sup></p>
+            <p style="margin: 0 0 15px">Thank you for telling us your rent is now £650.00 a month. Based on your circumstances now, your next payment is expected to be £1,074.90, because the amount for your rent would go up to £650.00. <sup>[2]</sup></p>
+            <p style="margin: 0">Please upload a copy of your new tenancy agreement, or the letter from your landlord about the increase, to your journal. <sup>[3]</sup></p>
+          </div>
+        </div>
+        <div style="flex: 1 1 240px; min-width: 0">
+          <h2 style="margin: 0 0 20px; font-size: 24px">Sources</h2>
+          <ol style="margin: 0; padding-left: 25px; display: flex; flex-direction: column; gap: 15px; font-size: 16px">
+            <li><a href="https://www.gov.uk/universal-credit/what-youll-get">Universal Credit: What you'll get – Standard allowance</a></li>
+            <li><a href="https://www.gov.uk/housing-and-universal-credit">Housing costs and Universal Credit – Rent</a></li>
+            <li><a href="https://www.gov.uk/universal-credit/changes-of-circumstances">Universal Credit: Report a change of circumstances</a></li>
+          </ol>
+        </div>
+      </div>
+
+      <h2 style="margin: 0 0 20px; font-size: 36px; line-height: 1.11">Proposed changes</h2>
+      <div style="overflow-x: auto; margin-bottom: 40px">
+      <table class="t" style="width: 100%; min-width: 640px">
+        <thead>
+          <tr>
+            <th scope="col" style="width: 20%">Field</th>
+            <th scope="col" style="width: 16%">Current</th>
+            <th scope="col" style="width: 16%">New</th>
+            <th scope="col" style="width: 32%">Evidence needed</th>
+            <th scope="col" style="width: 16%">Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <th scope="row">Housing costs (monthly)</th>
+            <td>£600.00</td>
+            <td>£650.00</td>
+            <td>New tenancy agreement or landlord's letter</td>
+            <td><strong style="display: inline-block; padding: 2px 8px 3px; background: #e8f1f8; color: #0c2d4a; font-size: 16px; font-weight: 400">Proposed</strong></td>
+          </tr>
+        </tbody>
+      </table>
+      </div>
+
+      <h2 style="margin: 0 0 20px; font-size: 36px; line-height: 1.11">Reviewer checks</h2>
+      <dl class="sl" style="margin-bottom: 50px">
+        <dt>Figures match the tools</dt><dd><strong style="display: inline-block; padding: 2px 8px 3px; background: #cce2d8; color: #005a30; font-size: 16px; font-weight: 400">Passed</strong></dd>
+        <dt>Every claim has a source</dt><dd><strong style="display: inline-block; padding: 2px 8px 3px; background: #cce2d8; color: #005a30; font-size: 16px; font-weight: 400">Passed</strong></dd>
+        <dt>No promises about future payments</dt><dd><strong style="display: inline-block; padding: 2px 8px 3px; background: #cce2d8; color: #005a30; font-size: 16px; font-weight: 400">Passed</strong></dd>
+        <dt>Plain English</dt><dd><strong style="display: inline-block; padding: 2px 8px 3px; background: #cce2d8; color: #005a30; font-size: 16px; font-weight: 400">Passed</strong></dd>
+      </dl>
+
+      <form id="decision" style="border-top: 1px solid #b1b4b6; padding-top: 30px; margin-bottom: 50px; max-width: 640px">
+        <div style="{{ groupStyle }}">
+          <fieldset style="border: 0; margin: 0; padding: 0">
+            <legend style="font-size: 24px; font-weight: 700; margin-bottom: 15px; padding: 0">What do you want to do with this reply?</legend>
+            <sc-if value="{{ showError }}" hint-placeholder-val="{{ false }}">
+              <p style="margin: 0 0 15px; color: #ca3535; font-weight: 700"><span style="position: absolute; left: -9999px">Error:</span> Select what you want to do with this reply</p>
+            </sc-if>
+            <div style="display: flex; flex-direction: column; gap: 10px">
+              <label style="display: flex; gap: 12px; align-items: center; min-height: 44px">
+                <input type="radio" name="action" checked="{{ isApprove }}" onChange="{{ pickApprove }}" style="width: 40px; height: 40px; margin: 0; accent-color: #0b0c0c">
+                Approve and post the reply
+              </label>
+              <label style="display: flex; gap: 12px; align-items: center; min-height: 44px">
+                <input type="radio" name="action" checked="{{ isEdit }}" onChange="{{ pickEdit }}" style="width: 40px; height: 40px; margin: 0; accent-color: #0b0c0c">
+                Edit the reply, then post it
+              </label>
+              <sc-if value="{{ isEdit }}" hint-placeholder-val="{{ false }}">
+                <div style="margin-left: 18px; border-left: 4px solid #b1b4b6; padding: 5px 0 10px 33px">
+                  <label for="body" style="display: block; font-weight: 700; margin-bottom: 5px">Reply to post</label>
+                  <textarea id="body" rows="8" style="font: inherit; width: 100%; box-sizing: border-box; border: 2px solid #0b0c0c; padding: 5px">Thank you for your message.
+
+Your last payment of £1,024.90 was made up of your standard allowance of £424.90 and £600.00 towards your rent…</textarea>
+                  <p style="margin: 5px 0 0; font-size: 16px; color: #505a5f">You have 1,412 characters remaining</p>
+                </div>
+              </sc-if>
+              <label style="display: flex; gap: 12px; align-items: center; min-height: 44px">
+                <input type="radio" name="action" checked="{{ isReject }}" onChange="{{ pickReject }}" style="width: 40px; height: 40px; margin: 0; accent-color: #0b0c0c">
+                Reject it: a case manager will write the reply
+              </label>
+              <sc-if value="{{ isReject }}" hint-placeholder-val="{{ false }}">
+                <div style="margin-left: 18px; border-left: 4px solid #b1b4b6; padding: 5px 0 10px 33px">
+                  <label for="reason" style="display: block; font-weight: 700; margin-bottom: 5px">Reason (optional)</label>
+                  <textarea id="reason" rows="3" style="font: inherit; width: 100%; box-sizing: border-box; border: 2px solid #0b0c0c; padding: 5px"></textarea>
+                </div>
+              </sc-if>
+            </div>
+          </fieldset>
+        </div>
+        <div style="margin-top: 30px">
+          <sc-if value="{{ canGo }}" hint-placeholder-val="{{ false }}">
+            <a href="{{ nextPage }}" style="display: inline-block; font-size: 19px; background: #00703c; color: #ffffff; text-decoration: none; padding: 8px 10px 7px; box-shadow: 0 2px 0 #002d18">Confirm decision</a>
+          </sc-if>
+          <sc-if value="{{ cannotGo }}" hint-placeholder-val="{{ true }}">
+            <button type="button" onClick="{{ confirm }}" style="font: inherit; background: #00703c; color: #ffffff; border: 2px solid transparent; padding: 8px 10px 7px; box-shadow: 0 2px 0 #002d18; cursor: pointer">Confirm decision</button>
+          </sc-if>
+        </div>
+      </form>
+
+      <details style="border-top: 1px solid #b1b4b6; padding-top: 20px">
+        <summary>Agent trail: 7 tool calls, $0.09, 21 seconds</summary>
+        <div style="border-left: 5px solid #b1b4b6; padding: 15px 0 15px 20px; margin-top: 10px; overflow-x: auto">
+          <table class="t" style="width: 100%; min-width: 640px; font-size: 16px">
+            <thead>
+              <tr>
+                <th scope="col" style="width: 16%">Agent</th>
+                <th scope="col" style="width: 40%">Tool calls</th>
+                <th scope="col" style="width: 18%">Outcome</th>
+                <th scope="col" style="width: 13%">Time</th>
+                <th scope="col" style="width: 13%">Cost</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><th scope="row">Triage</th><td>read_message, read_claimant</td><td><strong style="display: inline-block; padding: 2px 8px 3px; background: #cce2d8; color: #005a30; font-weight: 400">Answered</strong></td><td>3.6 s</td><td>$0.028</td></tr>
+              <tr><th scope="row">Payment</th><td>read_statements, calculate_award (twice)</td><td><strong style="display: inline-block; padding: 2px 8px 3px; background: #cce2d8; color: #005a30; font-weight: 400">Answered</strong></td><td>10.1 s</td><td>$0.046</td></tr>
+              <tr><th scope="row">Rent</th><td>read_claimant, propose_change</td><td><strong style="display: inline-block; padding: 2px 8px 3px; background: #cce2d8; color: #005a30; font-weight: 400">Answered</strong></td><td>7.3 s</td><td>$0.016</td></tr>
+            </tbody>
+            <tfoot>
+              <tr><th scope="row">Total</th><td>7 calls, none refused</td><td><br></td><td><strong>21.0 s</strong></td><td><strong>$0.090</strong></td></tr>
+            </tfoot>
+          </table>
+        </div>
+      </details>
+    </main>
+  </div>
+  <footer style="border-top: 1px solid #b1b4b6; background: #f3f2f1">
+    <div style="max-width: 960px; margin: 0 auto; padding: 25px 30px; font-size: 16px; color: #505a5f">UC journal assistant, a training project. All claimants, messages and amounts are synthetic.</div>
+  </footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":2900}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { choice: null, error: false }; }
+  renderVals() {
+    const c = this.state.choice;
+    const pick = (v) => () => this.setState({ choice: v, error: false });
+    return {
+      isApprove: c === 'approve', isEdit: c === 'edit', isReject: c === 'reject',
+      pickApprove: pick('approve'), pickEdit: pick('edit'), pickReject: pick('reject'),
+      canGo: c !== null, cannotGo: c === null,
+      nextPage: c === 'reject' ? 'Main.dc.html' : 'Posted.dc.html',
+      showError: this.state.error,
+      groupStyle: this.state.error ? 'border-left: 5px solid #ca3535; padding-left: 15px' : '',
+      confirm: () => this.setState({ error: true })
+    };
+  }
+}
+</script>
+</body>
+</html>

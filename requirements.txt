@@ -1,0 +1,29 @@
+# Agents and orchestration (day 2 onwards; installed now for the day 1 spike)
+langchain
+langgraph
+langchain-anthropic
+langchain-mcp-adapters
+langgraph-checkpoint-sqlite
+langgraph-cli[inmem]   # LangGraph Studio: langgraph dev
+anthropic
+
+# MCP server and API
+fastmcp
+fastapi
+pydantic
+uvicorn
+
+# Case manager screens (day 4): GOV.UK Frontend 6.3.0 macros, HTML forms
+govuk-frontend-jinja==4.1.0
+jinja2
+python-multipart
+
+# Retrieval (day 3)
+langchain-chroma
+langchain-huggingface
+chromadb
+
+# Configuration and tests
+python-dotenv
+pytest
+httpx                  # FastAPI's TestClient

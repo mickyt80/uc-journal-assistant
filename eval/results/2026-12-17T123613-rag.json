@@ -1,0 +1,19 @@
+{
+  "run_at": "2026-12-17T123613",
+  "keyword": true,
+  "retrieval_misses": [
+    "rag-003",
+    "rag-023",
+    "rag-033"
+  ],
+  "metrics": [
+    {
+      "name": "retrieval hit rate",
+      "value": 0.9090909090909091,
+      "target": 0.9,
+      "higher_is_better": true,
+      "passed": true,
+      "detail": "30/33"
+    }
+  ]
+}

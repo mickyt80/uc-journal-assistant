@@ -1,0 +1,56 @@
+{#- Agent trail: one row per agent run, tool calls with refusals tagged, totals last. -#}
+{%- from "govuk_frontend_jinja/components/details/macro.html" import govukDetails -%}
+{%- from "govuk_frontend_jinja/components/tag/macro.html" import govukTag -%}
+{%- set n_calls = namespace(n=0, cost=0, secs=0, refused=0) -%}
+{%- for r in trail -%}
+  {%- set n_calls.n = n_calls.n + r.tool_calls | length -%}
+  {%- set n_calls.cost = n_calls.cost + r.cost_usd -%}
+  {%- if r.step != "guidance" %}{% set n_calls.secs = n_calls.secs + r.seconds %}{% endif -%}
+  {%- for t in r.tool_calls if not t[1] %}{% set n_calls.refused = n_calls.refused + 1 %}{% endfor -%}
+{%- endfor -%}
+{%- set trail_html -%}
+{% if trail %}
+<table class="govuk-table">
+  <caption class="govuk-table__caption govuk-table__caption--s">Every agent run for this message, in order</caption>
+  <thead class="govuk-table__head">
+    <tr class="govuk-table__row">
+      <th scope="col" class="govuk-table__header">Step</th>
+      <th scope="col" class="govuk-table__header">Agent run</th>
+      <th scope="col" class="govuk-table__header">Tool calls</th>
+      <th scope="col" class="govuk-table__header">Outcome</th>
+    </tr>
+  </thead>
+  <tbody class="govuk-table__body">
+  {% for r in trail %}
+    <tr class="govuk-table__row">
+      <th scope="row" class="govuk-table__header">{{ r.step | capitalize }}</th>
+      <td class="govuk-table__cell govuk-body-s">{{ r.model }}{% if r.effort %}, {{ r.effort }} effort{% endif %}<br>
+        {{ "%.1f" | format(r.seconds) }} seconds, ${{ "%.4f" | format(r.cost_usd) }}</td>
+      <td class="govuk-table__cell govuk-body-s">
+        {% if r.tool_calls %}
+        <ul class="app-tool-list">
+          {% for t in r.tool_calls %}
+          <li><code>{{ t[0] }}</code>{% if not t[1] %} {{ govukTag({"text": "Refused", "classes": "govuk-tag--red"}) }}{% endif %}</li>
+          {% endfor %}
+        </ul>
+        {% else %}None{% endif %}
+      </td>
+      <td class="govuk-table__cell">{{ govukTag(tag("outcome", r.outcome)) }}</td>
+    </tr>
+  {% endfor %}
+    <tr class="govuk-table__row">
+      <th scope="row" class="govuk-table__header">Total</th>
+      <td class="govuk-table__cell govuk-body-s" colspan="3"><strong>{{ "%.0f" | format(n_calls.secs) }} seconds, ${{ "%.4f" | format(n_calls.cost) }}</strong>
+        ({{ n_calls.n }} tool call{{ "s" if n_calls.n != 1 }}{% if n_calls.refused %}, {{ n_calls.refused }} refused{% endif %}).
+        Guidance runs inside other agents, so its time is not added again.</td>
+    </tr>
+  </tbody>
+</table>
+{% else %}
+<p class="govuk-body">No agent has run yet.</p>
+{% endif %}
+{%- endset -%}
+{{ govukDetails({
+  "summaryText": "Agent trail: " ~ n_calls.n ~ " tool call" ~ ("s" if n_calls.n != 1 else "") ~ ", $" ~ ("%.2f" | format(n_calls.cost)) ~ ", " ~ ("%.0f" | format(n_calls.secs)) ~ " seconds",
+  "html": trail_html,
+}) }}

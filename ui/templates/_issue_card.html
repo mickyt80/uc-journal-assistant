@@ -1,0 +1,12 @@
+{#- One issue as a summary card. Expects: issue, n. -#}
+{%- from "govuk_frontend_jinja/components/summary-list/macro.html" import govukSummaryList -%}
+{%- from "govuk_frontend_jinja/components/tag/macro.html" import govukTag -%}
+{{ govukSummaryList({
+  "card": {"title": {"html": n ~ ". " ~ issue_titles[issue.type] ~ " " ~ govukTag(tag("issue", issue.type)), "headingLevel": 3}},
+  "rows": [
+    {"key": {"text": "Summary"}, "value": {"text": issue.summary}},
+    {"key": {"text": "Quoted text"}, "value": {"text": "“" ~ issue.quoted_span ~ "”"}},
+    {"key": {"text": "Vulnerable"}, "value": {"html": govukTag({"text": "Vulnerable", "classes": "govuk-tag--red"}) if issue.vulnerable else "No"}},
+    {"key": {"text": "Status"}, "value": {"text": issue_status.get(issue.status, issue.status)}},
+  ],
+}) }}

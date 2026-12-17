@@ -1,0 +1,81 @@
+# One command: docker compose up --build   (then open http://localhost:8000/)
+# The API key comes from .env next to this file (ANTHROPIC_API_KEY=...), never from the image.
+# Reset everything: docker compose down -v
+# Demo:            docker compose run --rm demo
+# Measurement:     docker compose run --rm eval            (CI set, once: about $4)
+#                  docker compose run --rm eval --pipeline graph --repeats 3   (full set: about $45)
+
+x-common: &common
+  build: .
+  image: uc-journal-assistant:latest
+  env_file:
+    - path: .env
+      required: false
+  environment:
+    UCJ_DB_PATH: /data/ucj.db
+    UCJ_CHECKPOINT_PATH: /data/checkpoints.sqlite
+    MCP_SERVER_URL: http://mcp:8765/mcp
+
+services:
+  init:
+    <<: *common
+    command: ["init"]
+    volumes:
+      - db:/data
+      - chroma:/app/rag/chroma_store
+
+  mcp:
+    <<: *common
+    command: ["mcp"]
+    depends_on:
+      init:
+        condition: service_completed_successfully
+    volumes:
+      - db:/data
+      - chroma:/app/rag/chroma_store
+    expose:
+      - "8765"            # internal only: never published
+    healthcheck:
+      test: ["CMD", "python", "-c", "import socket; socket.create_connection(('localhost', 8765), 2)"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  app:
+    <<: *common
+    command: ["app"]
+    depends_on:
+      mcp:
+        condition: service_healthy
+    volumes:
+      - db:/data
+    ports:
+      - "8000:8000"
+
+  demo:
+    <<: *common
+    command: ["demo"]
+    profiles: ["demo"]
+    depends_on:
+      - app
+    environment:
+      UCJ_DB_PATH: /data/ucj.db
+      UCJ_CHECKPOINT_PATH: /data/checkpoints.sqlite
+      UCJ_API_URL: http://app:8000
+    volumes:
+      - db:/data
+
+  eval:
+    <<: *common
+    command: ["eval"]
+    profiles: ["eval"]
+    depends_on:
+      init:
+        condition: service_completed_successfully
+    volumes:
+      - chroma:/app/rag/chroma_store
+      - ./eval/results:/app/eval/results
+
+volumes:
+  db: {}
+  chroma: {}
