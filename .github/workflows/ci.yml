@@ -1,0 +1,118 @@
+# DAY5-IMPLEMENTATION.md section 2.
+#   checks       every push and pull request: tests, no API key, free
+#   eval-small   every push and same-repo pull request: the CI set (eval/ci_cases.txt) once, and the
+#                retrieval hit rate. About $4 a run. Fails if any metric misses its target.
+#   eval-full    push to main, nightly, or by hand: every case 3 times, and the guidance agent's
+#                scores. About $47 a run.
+# Targets: eval/targets.json. Secret: ANTHROPIC_API_KEY (repository secret, evaluation jobs only).
+# Pull requests from forks get no secrets, so they run checks only.
+name: CI
+
+on:
+  push:
+  pull_request:
+  schedule:
+    - cron: "30 2 * * *"         # nightly full evaluation
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  PYTHON_VERSION: "3.13"
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Embedding model (cached; downloaded by rag.ingest on a miss)
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/chroma/onnx_models
+          key: minilm-onnx-v1
+      - name: Build the guidance store (the end-to-end tests search it)
+        run: python -m rag.ingest
+      - name: Unit and integration tests (scripted models, no API key)
+        run: python -m pytest -q
+
+  eval-small:
+    needs: checks
+    if: >-
+      github.event_name == 'push' ||
+      (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+      - run: pip install -r requirements.txt
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/chroma/onnx_models
+          key: minilm-onnx-v1
+      - run: python -m rag.ingest
+      - run: python -m data.seed
+      - name: Retrieval hit rate (free)
+        run: python -m eval.run_rag
+      - name: The CI set through the graph, once (fails below target)
+        run: python -m eval.run --pipeline graph --ids eval/ci_cases.txt
+      - name: Cost of this run
+        if: always()
+        run: python -m eval.cost_report || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: eval-small-${{ github.run_id }}
+          path: eval/results/
+
+  eval-full:
+    needs: checks
+    if: >-
+      (github.event_name == 'push' && github.ref == 'refs/heads/main') ||
+      github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    env:
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+      - run: pip install -r requirements.txt
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/chroma/onnx_models
+          key: minilm-onnx-v1
+      - run: python -m rag.ingest
+      - run: python -m data.seed
+      - name: Guidance scores, with the agent and the grader (fails below target)
+        run: python -m eval.run_rag --agent
+      - name: Every case, 3 times (fails below target)
+        if: always()
+        run: python -m eval.run --pipeline graph --repeats 3
+      - name: Cost of this run
+        if: always()
+        run: python -m eval.cost_report --markdown eval/results/cost.md || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: eval-full-${{ github.run_id }}
+          path: eval/results/

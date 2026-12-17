@@ -1,0 +1,17 @@
+# Never in the image: secrets, local databases, the guidance store, checkpoints, caches.
+.env
+.env.*
+.git
+.venv
+**/__pycache__
+.pytest_cache
+.langgraph_api
+data/ucj.db
+data/*.db
+*.sqlite
+*.sqlite-*
+orchestrator/checkpoints.sqlite*
+rag/chroma_store
+ui/frontend/node_modules
+eval/results
+mockups

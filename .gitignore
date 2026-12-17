@@ -1,0 +1,13 @@
+.env
+data/ucj.db
+rag/chroma_store/
+__pycache__/
+.pytest_cache/
+.venv/
+
+# LangGraph checkpoints (paused cases) and Studio
+orchestrator/checkpoints.sqlite*
+.langgraph_api/
+
+# Node packages for the one-off GOV.UK Frontend build (ui/frontend/build.sh); not needed to run the app
+node_modules/
