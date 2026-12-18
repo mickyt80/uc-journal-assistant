@@ -1,19 +1,24 @@
-"""One place that builds every agent, so every agent gets the same safety setup.
+"""One place that builds and runs every agent, so every agent gets the same safety setup.
 
-`build_agent(spec, message_id, claimant_id)`:
+Each agent is built once (`AgentPool.get`), the first time it's needed, and reused for every
+message: the usual LangGraph pattern (BUILD-ONCE-PLAN.md). What belongs to one run is passed in at
+run time instead.
 
+`AgentPool.get(spec)` builds the agent:
+1. loads the MCP server's tools once, with no case token, and keeps only the agent's allowed
+   names. A missing allowed tool is an error: a misconfigured agent fails loudly.
+2. builds it with `create_agent`: Claude Opus 5.5 at the agent's effort, the system prompt from
+   its file, native structured output (`ProviderStrategy`, chosen in the spike: Opus 5.5 refuses
+   forced tool calls, so `ToolStrategy` can't be used), and tool-call and model-call limits.
+
+`AgentPool.run(spec, message_id, claimant_id, instruction)` runs it once:
 1. checks the message belongs to the claimant, and issues a case token for this agent and message
-   (15 minutes). The token goes in the MCP connection headers; the model never sees it.
-2. loads the MCP server's tools and keeps only the agent's allowed names. A missing allowed tool
-   is an error: a misconfigured agent fails loudly.
-3. builds the agent with `create_agent`: Claude Opus 5.5 at the agent's effort, the system prompt
-   from its file, native structured output (`ProviderStrategy`, chosen in the spike: Opus 5.5
-   refuses forced tool calls, so `ToolStrategy` can't be used), and tool-call and model-call
-   limits.
-
-`AgentRunner.run(instruction)` runs it once and returns the parsed result. Every run, including a
-failed one, is recorded in `agent_runs` with tokens, cost, time and the tools it called. Anything
-that goes wrong becomes one `AgentRunError`, which the graph routes to a person.
+   (15 minutes);
+2. passes the token in the run's `RunContext`. `case_token_interceptor` adds it to the headers of
+   every MCP call; the model never sees it, and a call without one is refused before it is sent;
+3. returns the parsed result and the run's tool calls (`RunOutcome`). Every run, including a failed
+   one, is recorded in `agent_runs` with tokens, cost, time and the tools it called. Anything that
+   goes wrong becomes one `AgentRunError`, which the graph routes to a person.
 """
 
 from __future__ import annotations
@@ -61,6 +66,7 @@ class AgentRunError(Exception):
 
     def __init__(self, agent: str, kind: ErrorKind, detail: str):
         self.agent, self.kind, self.detail = agent, kind, detail
+        self.tool_calls: list[ToolCall] = []   # set by AgentPool.run: what the run did before failing
         super().__init__(f"{agent} agent failed ({kind}): {detail}")
 
 
@@ -73,8 +79,8 @@ class AgentSpec(Generic[T]):
     effort: Effort
     max_tool_calls: int
     max_model_calls: int = 10
-    extra_tools: tuple[str, ...] = ()  # names of agent-layer tools, e.g. "ask_guidance"; the tools
-                                       # themselves are made per case and passed to build_agent
+    extra_tools: tuple[str, ...] = ()  # names of agent-layer tools, e.g. "ask_guidance"; the pool
+                                       # holds the tools themselves (AgentPool(extra_tools=...))
     model: str = MODEL
     timeout_s: float = 180
     max_tokens: int = 16000
@@ -108,15 +114,18 @@ def make_model(spec: AgentSpec) -> BaseChatModel:
                          max_tokens=spec.max_tokens, max_retries=2, **extra)
 
 
-ToolLoader = Callable[[str, dict[str, str]], Awaitable[list[BaseTool]]]
+ToolLoader = Callable[[str, list], Awaitable[list[BaseTool]]]
 
 
-async def load_mcp_tools(url: str, headers: dict[str, str]) -> list[BaseTool]:
-    """All the server's tools, over streamable HTTP, with these headers on every call.
-    A guard refusal comes back to the model as an error tool result; the server audits it."""
+async def load_mcp_tools(url: str, interceptors: list) -> list[BaseTool]:
+    """All the server's tools, over streamable HTTP, loaded once with no case token.
+    The interceptors (case_token_interceptor) add this run's token to every call; each call opens
+    its own MCP session. A guard refusal comes back to the model as an error tool result; the
+    server audits it."""
     from langchain_mcp_adapters.client import MultiServerMCPClient
 
-    client = MultiServerMCPClient({"uc": {"transport": "streamable_http", "url": url, "headers": headers}})
+    client = MultiServerMCPClient({"uc": {"transport": "streamable_http", "url": url}},
+                                  tool_interceptors=interceptors)
     return await client.get_tools()
 
 
@@ -130,47 +139,169 @@ def issue_token(conn, message_id: int, claimant_id: int, agent: str, ttl: timede
     return issue_case_token(conn, message_id, agent, ttl)
 
 
-# ── The runner ─────────────────────────────────────────────────────────────────────────────────
+# ── Per run: the context and the token interceptor ─────────────────────────────────────────────
 
-@dataclass
-class AgentRunner(Generic[T]):
-    spec: AgentSpec[T]
-    agent: Any                         # the compiled create_agent graph
+@dataclass(frozen=True, repr=False)
+class RunContext:
+    """What belongs to one agent run. Passed to `ainvoke(context=...)`: never in the graph state,
+    so never checkpointed, and never in what the model sees."""
+
+    token: str
     message_id: int
     claimant_id: int
-    db_path: Path
-    tool_names: list[str]
-    last_tool_calls: list[ToolCall] = field(default_factory=list)  # for checks after the run
+    agent: str
+    guidance: Any = None     # the GuidanceSession for ask_guidance, when the agent has that tool
 
-    async def run(self, instruction: str) -> T:
-        """Runs the agent once and returns its structured result. Raises AgentRunError."""
+    def __repr__(self) -> str:  # never print the token
+        return f"RunContext(agent={self.agent!r}, message_id={self.message_id}, claimant_id={self.claimant_id})"
+
+
+async def case_token_interceptor(request, handler):
+    """Adds this run's case token to the MCP call's headers. No token in the run's context: the
+    call is refused here, before any HTTP request (and the server would refuse it too)."""
+    ctx = getattr(getattr(request, "runtime", None), "context", None)
+    if not isinstance(ctx, RunContext) or not ctx.token:
+        raise AgentRunError(getattr(ctx, "agent", "unknown"), "config", "MCP tool call without a case token")
+    return await handler(request.override(headers={TOKEN_HEADER: ctx.token}))
+
+
+@dataclass
+class RunOutcome(Generic[T]):
+    result: T
+    tool_calls: list[ToolCall]   # in order, with outputs: for the checks the graph runs afterwards
+
+
+# ── The pool: each agent built once ───────────────────────────────────────────────────────────
+
+class AgentPool:
+    """Builds each agent once, the first time it's needed, and runs it with a new context each time.
+
+    The agents hold no per-run state: the token, the recorder and the guidance session are passed
+    in on each run, and the tool calls come back in the RunOutcome. A failed build isn't kept, so
+    the next run tries again (for example when the MCP server wasn't up yet).
+
+    Everything built belongs to one event loop (the model's HTTP clients, the lock). If the pool is
+    used from a new loop (a CLI or test that calls asyncio.run more than once), it rebuilds.
+    """
+
+    def __init__(self, db_path: str | Path, mcp_url: str, *,
+                 model_factory: Callable[[AgentSpec], BaseChatModel] | None = None,
+                 tool_loader: ToolLoader = load_mcp_tools,
+                 extra_tools: dict[str, BaseTool] | None = None):
+        self.db_path = Path(db_path)
+        self.mcp_url = mcp_url
+        self.model_factory = model_factory or make_model
+        self.tool_loader = tool_loader
+        self.extra_tools = dict(extra_tools or {})
+        self.builds = 0                       # how many agents were built (tests, measurement)
+        self._agents: dict[AgentSpec, Any] = {}
+        self._tool_names: dict[AgentSpec, list[str]] = {}
+        self._server_tools: list[BaseTool] | None = None
+        self._loop: asyncio.AbstractEventLoop | None = None
+        self._lock: asyncio.Lock | None = None
+
+    def _this_loop(self) -> asyncio.Lock:
+        loop = asyncio.get_running_loop()
+        if loop is not self._loop:
+            self._loop, self._lock = loop, asyncio.Lock()
+            self._agents.clear()
+            self._tool_names.clear()
+            self._server_tools = None
+        return self._lock
+
+    def tool_names(self, spec: AgentSpec) -> list[str]:
+        return list(self._tool_names.get(spec, []))
+
+    async def get(self, spec: AgentSpec[T]) -> Any:
+        """The agent for this spec, built on first use. Raises AgentRunError (tool or config)."""
+        lock = self._this_loop()
+        if spec in self._agents:
+            return self._agents[spec]
+        async with lock:
+            if spec not in self._agents:
+                self._agents[spec] = await self._build(spec)
+            return self._agents[spec]
+
+    async def _build(self, spec: AgentSpec[T]) -> Any:
+        unknown = sorted(set(spec.extra_tools) - self.extra_tools.keys())
+        if unknown:
+            raise AgentRunError(spec.name, "config", f"needs extra tools {unknown}, the pool has "
+                                                     f"{sorted(self.extra_tools)}")
+        if self._server_tools is None:
+            try:
+                self._server_tools = await self.tool_loader(self.mcp_url, [case_token_interceptor])
+            except Exception as e:  # noqa: BLE001
+                raise AgentRunError(spec.name, "tool", f"could not load MCP tools: {type(e).__name__}: {e}") from e
+        by_name = {t.name: t for t in self._server_tools}
+        missing = sorted(spec.mcp_tools - by_name.keys())
+        if missing:
+            raise AgentRunError(spec.name, "config", f"MCP server has no tool(s) {missing}")
+        tools = [by_name[n] for n in sorted(spec.mcp_tools)] + [self.extra_tools[n] for n in spec.extra_tools]
+        try:
+            prompt = spec.system_prompt()
+        except OSError as e:
+            raise AgentRunError(spec.name, "config", f"prompt file missing: {spec.prompt_file}") from e
+        agent = create_agent(
+            self.model_factory(spec),
+            tools=tools,
+            system_prompt=prompt,
+            response_format=ProviderStrategy(spec.output),
+            middleware=[
+                ToolCallLimitMiddleware(run_limit=spec.max_tool_calls, exit_behavior="error"),
+                ModelCallLimitMiddleware(run_limit=spec.max_model_calls, exit_behavior="error"),
+            ],
+            context_schema=RunContext,
+            name=spec.name,
+        )
+        self._tool_names[spec] = [t.name for t in tools]
+        self.builds += 1
+        return agent
+
+    async def run(self, spec: AgentSpec[T], message_id: int, claimant_id: int, instruction: str, *,
+                  guidance: Any = None) -> RunOutcome[T]:
+        """Runs the agent once for this message: a new case token (15 minutes), a new context and a
+        new recorder. Every run, including a failed one, is recorded in agent_runs. Raises
+        AgentRunError, with the run's tool calls on `.tool_calls`."""
+        if "ask_guidance" in spec.extra_tools and guidance is None:
+            raise AgentRunError(spec.name, "config", "needs a guidance session for ask_guidance")
+        agent = await self.get(spec)
+        conn = connect(self.db_path)
+        try:
+            token = issue_token(conn, message_id, claimant_id, spec.name)
+        finally:
+            conn.close()
+        ctx = RunContext(token=token, message_id=message_id, claimant_id=claimant_id, agent=spec.name,
+                         guidance=guidance)
+
         recorder = RunRecorder()
         start = time.perf_counter()
         outcome = "failed"
         try:
-            result = await self._invoke(instruction, recorder)
+            result = await self._invoke(spec, agent, ctx, instruction, recorder)
             outcome = "answered"
-            return result
+            return RunOutcome(result=result, tool_calls=list(recorder.tool_calls))
         except AgentRunError as e:
             outcome = "refused" if e.kind == "refusal" else "failed"
+            e.tool_calls = list(recorder.tool_calls)
             raise
         finally:
-            self.last_tool_calls = list(recorder.tool_calls)
             conn = connect(self.db_path)
             try:
-                record_run(conn, message_id=self.message_id, agent=self.spec.name, model=self.spec.model,
-                           effort=self.spec.effort, recorder=recorder, outcome=outcome,
+                record_run(conn, message_id=message_id, agent=spec.name, model=spec.model,
+                           effort=spec.effort, recorder=recorder, outcome=outcome,
                            latency_ms=int((time.perf_counter() - start) * 1000))
             finally:
                 conn.close()
 
-    async def _invoke(self, instruction: str, recorder: RunRecorder) -> T:
-        name = self.spec.name
-        config = {"callbacks": [recorder], "recursion_limit": 4 * self.spec.max_model_calls + 10}
+    @staticmethod
+    async def _invoke(spec: AgentSpec[T], agent: Any, ctx: RunContext, instruction: str,
+                      recorder: RunRecorder) -> T:
+        name = spec.name
+        config = {"callbacks": [recorder], "recursion_limit": 4 * spec.max_model_calls + 10}
         try:
             out = await asyncio.wait_for(
-                self.agent.ainvoke({"messages": [HumanMessage(instruction)]}, config=config),
-                timeout=self.spec.timeout_s)
+                agent.ainvoke({"messages": [HumanMessage(instruction)]}, config=config, context=ctx),
+                timeout=spec.timeout_s)
         except Exception as e:  # noqa: BLE001  every failure becomes one AgentRunError
             if recorder.refused or isinstance(e, ModelRefusalError):
                 raise AgentRunError(name, "refusal", "the model declined to answer") from e
@@ -181,7 +312,7 @@ class AgentRunner(Generic[T]):
         if result is None:
             raise AgentRunError(name, "schema", "the agent finished without a structured result")
         try:
-            return result if isinstance(result, self.spec.output) else self.spec.output.model_validate(result)
+            return result if isinstance(result, spec.output) else spec.output.model_validate(result)
         except ValidationError as e:
             raise AgentRunError(name, "schema", str(e).splitlines()[0]) from e
 
@@ -205,54 +336,3 @@ def _classify(agent: str, e: BaseException) -> AgentRunError:
     if "mcp" in type(e).__module__ or isinstance(e, (ConnectionError, OSError)):
         return AgentRunError(agent, "tool", f"{type(e).__name__}: {str(e)[:300]}")
     return AgentRunError(agent, "unexpected", f"{type(e).__name__}: {str(e)[:300]}")
-
-
-async def build_agent(spec: AgentSpec[T], message_id: int, claimant_id: int, *,
-                      db_path: str | Path | None = None, mcp_url: str | None = None,
-                      model: BaseChatModel | None = None,
-                      tool_loader: ToolLoader = load_mcp_tools,
-                      extra_tools: list[BaseTool] | None = None) -> AgentRunner[T]:
-    """Creates the token, the MCP client with the token header, filters tools, builds the agent.
-
-    `model` and `tool_loader` are for tests; normally they come from `make_model` and the server.
-    `extra_tools` are the agent-layer tools the spec names (e.g. this case's ask_guidance tool).
-    """
-    extra = {t.name: t for t in (extra_tools or [])}
-    if set(extra) != set(spec.extra_tools):
-        raise AgentRunError(spec.name, "config", f"needs extra tools {sorted(spec.extra_tools)}, "
-                                                 f"got {sorted(extra)}")
-    db_path = Path(db_path or settings.db_path)
-    conn = connect(db_path)
-    try:
-        token = issue_token(conn, message_id, claimant_id, spec.name)
-    finally:
-        conn.close()
-
-    try:
-        all_tools = await tool_loader(mcp_url or settings.mcp_url, {TOKEN_HEADER: token})
-    except Exception as e:  # noqa: BLE001
-        raise AgentRunError(spec.name, "tool", f"could not load MCP tools: {type(e).__name__}: {e}") from e
-    by_name = {t.name: t for t in all_tools}
-    missing = sorted(spec.mcp_tools - by_name.keys())
-    if missing:
-        raise AgentRunError(spec.name, "config", f"MCP server has no tool(s) {missing}")
-    tools = [by_name[n] for n in sorted(spec.mcp_tools)] + [extra[n] for n in spec.extra_tools]
-
-    try:
-        prompt = spec.system_prompt()
-    except OSError as e:
-        raise AgentRunError(spec.name, "config", f"prompt file missing: {spec.prompt_file}") from e
-
-    agent = create_agent(
-        model or make_model(spec),
-        tools=tools,
-        system_prompt=prompt,
-        response_format=ProviderStrategy(spec.output),
-        middleware=[
-            ToolCallLimitMiddleware(run_limit=spec.max_tool_calls, exit_behavior="error"),
-            ModelCallLimitMiddleware(run_limit=spec.max_model_calls, exit_behavior="error"),
-        ],
-        name=spec.name,
-    )
-    return AgentRunner(spec=spec, agent=agent, message_id=message_id, claimant_id=claimant_id,
-                       db_path=db_path, tool_names=[t.name for t in tools])

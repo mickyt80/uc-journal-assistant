@@ -3,6 +3,14 @@
 The checkpointer is SQLite (orchestrator/checkpoints.sqlite), thread ID = message ID, so a message
 paused for approval survives a restart: `resume` can run in a different process, days later.
 
+Two ways to use a Runner (BUILD-ONCE-PLAN.md step 5):
+  * opened (`await runner.open()` ... `await runner.close()`, or `async with Runner(...)`): the graph
+    is compiled once and the checkpointer stays open until close. The API does this in `lifespan`.
+  * not opened: each call opens the checkpointer, compiles the graph and closes it again, as a
+    one-off. The CLI (one command per process), the eval (a fresh database per case) and the tests
+    use this, so no checkpointer connection is ever left open when their event loop ends.
+Either way the agents are built once, in `Deps`'s AgentPool, and shared by every message.
+
 Command line (uses .env: needs the MCP server running and ANTHROPIC_API_KEY):
     python -m orchestrator.runner start --claimant 1 "Why did my payment go up in November?"
     python -m orchestrator.runner show 41
@@ -59,10 +67,34 @@ class Runner:
                  deps: Deps | None = None):
         self.deps = deps or Deps.from_settings(**({"db_path": Path(db_path)} if db_path else {}))
         self.checkpoint_path = Path(checkpoint_path or CHECKPOINT_PATH)
+        self._saver_cm = None     # the open checkpointer's context manager, when opened
+        self._graph_once = None   # the graph compiled once, when opened
+
+    async def open(self) -> "Runner":
+        """Opens the checkpointer and compiles the graph, once, for every call until close()."""
+        if self._graph_once is None:
+            self._saver_cm = AsyncSqliteSaver.from_conn_string(str(self.checkpoint_path))
+            saver = await self._saver_cm.__aenter__()
+            self._graph_once = build_graph(self.deps, checkpointer=saver)
+        return self
+
+    async def close(self) -> None:
+        cm, self._saver_cm, self._graph_once = self._saver_cm, None, None
+        if cm is not None:
+            await cm.__aexit__(None, None, None)
+
+    async def __aenter__(self) -> "Runner":
+        return await self.open()
+
+    async def __aexit__(self, *exc) -> None:
+        await self.close()
 
     @asynccontextmanager
     async def _graph(self):
-        async with AsyncSqliteSaver.from_conn_string(str(self.checkpoint_path)) as saver:
+        if self._graph_once is not None:   # opened: the graph compiled once
+            yield self._graph_once
+            return
+        async with AsyncSqliteSaver.from_conn_string(str(self.checkpoint_path)) as saver:  # one-off
             yield build_graph(self.deps, checkpointer=saver)
 
     @staticmethod

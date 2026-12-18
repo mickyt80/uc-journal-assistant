@@ -17,15 +17,13 @@ from langchain_core.language_models import BaseChatModel
 from langgraph.errors import GraphBubbleUp
 from langgraph.types import Send, interrupt
 
-from langchain_core.tools import BaseTool
-
 from agents import change as change_agent
 from agents import health as health_agent
 from agents import payment as payment_agent
 from agents import reviewer as reviewer_agent
 from agents import triage as triage_agent
-from agents.factory import AgentRunError, AgentRunner, AgentSpec, ToolLoader, build_agent, load_mcp_tools
-from agents.guidance import GUIDANCE, GuidanceSession
+from agents.factory import AgentPool, AgentRunError, AgentSpec, RunOutcome, ToolLoader, load_mcp_tools
+from agents.guidance import ASK_GUIDANCE, GUIDANCE, GuidanceSession
 from agents.schemas import CheckResult, Decision, Issue, IssueResult, Review
 from config.settings import settings
 from data.db import connect
@@ -50,13 +48,21 @@ SPECIALISTS = {
 
 @dataclass(frozen=True)
 class Deps:
-    """What the steps need from outside. Tests swap the model and the tools."""
+    """What the steps need from outside. Tests swap the model and the tools.
+
+    Holds the AgentPool: every agent is built once and shared by all the messages this Deps runs."""
 
     db_path: Path
     mcp_url: str
     model_factory: Callable[[AgentSpec], BaseChatModel] | None = None
     tool_loader: ToolLoader = field(default=load_mcp_tools)
     use_reviewer: bool = True        # False: the day 2 placeholder (the plan's first cut if behind)
+    pool: AgentPool = field(init=False, repr=False, compare=False)
+
+    def __post_init__(self) -> None:
+        object.__setattr__(self, "pool", AgentPool(self.db_path, self.mcp_url, model_factory=self.model_factory,
+                                                   tool_loader=self.tool_loader,
+                                                   extra_tools={"ask_guidance": ASK_GUIDANCE}))
 
     @classmethod
     def from_settings(cls, **kw) -> "Deps":
@@ -66,15 +72,14 @@ class Deps:
     def conn(self):
         return connect(self.db_path)
 
-    async def agent(self, spec: AgentSpec, message_id: int, claimant_id: int,
-                    extra_tools: list[BaseTool] | None = None) -> AgentRunner:
-        model = self.model_factory(spec) if self.model_factory else None
-        return await build_agent(spec, message_id, claimant_id, db_path=self.db_path, mcp_url=self.mcp_url,
-                                 model=model, tool_loader=self.tool_loader, extra_tools=extra_tools)
+    async def run(self, spec: AgentSpec, message_id: int, claimant_id: int, instruction: str,
+                  guidance: GuidanceSession | None = None) -> RunOutcome:
+        """Runs one agent once for this message (the pool's shared agent, a new case token)."""
+        return await self.pool.run(spec, message_id, claimant_id, instruction, guidance=guidance)
 
     def guidance_session(self, message_id: int, claimant_id: int) -> GuidanceSession:
-        """A fresh ask_guidance tool for one agent on one issue."""
-        return GuidanceSession(lambda: self.agent(GUIDANCE, message_id, claimant_id))
+        """Fresh ask_guidance state for one agent on one issue."""
+        return GuidanceSession(lambda text: self.run(GUIDANCE, message_id, claimant_id, text))
 
 
 def _error(step: str, e: BaseException) -> str:
@@ -124,9 +129,8 @@ class Steps:
     @guarded("triage")
     async def triage(self, state: CaseState) -> dict:
         mid, cid = state["message_id"], state["claimant_id"]
-        runner = await self.deps.agent(triage_agent.TRIAGE, mid, cid)
-        result = await runner.run(triage_agent.instruction(mid, cid))
-        checked = triage_agent.check_triage(result, state["message_text"])
+        outcome = await self.deps.run(triage_agent.TRIAGE, mid, cid, triage_agent.instruction(mid, cid))
+        checked = triage_agent.check_triage(outcome.result, state["message_text"])
         issues = [i.model_dump() for i in checked.issues]
         conn = self.deps.conn()
         try:
@@ -160,23 +164,24 @@ class Steps:
         issue = _issue(issue_d)
         session = self.deps.guidance_session(mid, cid)
         change_ids: list[int] = []
-        runner = None
+        tool_calls = []
         conn = self.deps.conn()
         try:
             store.set_status(conn, mid, "drafting")
             try:
-                runner = await self.deps.agent(spec, mid, cid, extra_tools=[session.tool()])
-                result = await runner.run(make_instruction(issue, mid, cid, issue_d.get("id")))
-                check(result, runner.last_tool_calls)
+                outcome = await self.deps.run(spec, mid, cid, make_instruction(issue, mid, cid, issue_d.get("id")),
+                                              guidance=session)
+                result, tool_calls = outcome.result, outcome.tool_calls
+                check(result, tool_calls)
                 result = result.model_copy(update={"citations": session.check_used(result.citations)})
-                change_ids = change_agent.proposed_change_ids(runner.last_tool_calls)
+                change_ids = change_agent.proposed_change_ids(tool_calls)
                 out = IssueResult(issue=issue, agent=name, outcome="answered", result=result)
                 store.set_issue_status(conn, issue_d.get("id"), "drafted")
             except Exception as e:  # noqa: BLE001
                 out = IssueResult(issue=issue, agent=name, outcome="failed", error=_error(name, e))
                 store.set_issue_status(conn, issue_d.get("id"), "failed")
                 # keep any proposal it made, so the `failed` step can withdraw it
-                change_ids = change_agent.proposed_change_ids(runner.last_tool_calls) if runner else []
+                change_ids = change_agent.proposed_change_ids(tool_calls or getattr(e, "tool_calls", []))
         finally:
             conn.close()
         return {"results": [out.model_dump()], "proposed_change_ids": change_ids, "sources": session.sources,
@@ -226,20 +231,22 @@ class Steps:
 
         mid, cid = state["message_id"], state["claimant_id"]
         session = self.deps.guidance_session(mid, cid)
-        runner = await self.deps.agent(reviewer_agent.REVIEWER, mid, cid, extra_tools=[session.tool()])
-        review = await runner.run(reviewer_agent.instruction(mid, cid, results, state.get("vulnerable", False)))
+        outcome = await self.deps.run(reviewer_agent.REVIEWER, mid, cid,
+                                      reviewer_agent.instruction(mid, cid, results, state.get("vulnerable", False)),
+                                      guidance=session)
+        review = outcome.result
         if not review.passed:
             notes = review.reasons or [f"{c.check}: {c.note}" for c in review.checklist if not c.passed]
             return {"status": "needs_human", "review": None,
                     "handoff_reason": "reviewer: " + ("; ".join(notes) or "failed")}
-        reasons = reviewer_agent.check_review(review, results, runner.last_tool_calls, session.cited_ids)
+        reasons = reviewer_agent.check_review(review, results, outcome.tool_calls, session.cited_ids)
         if reasons:
             return {"status": "needs_human", "review": None,
                     "handoff_reason": "review check: " + "; ".join(reasons)}
 
         conn = self.deps.conn()
         try:
-            draft_id = reviewer_agent.saved_draft_id(runner.last_tool_calls)
+            draft_id = reviewer_agent.saved_draft_id(outcome.tool_calls)
             if draft_id is not None:  # use the reviewer's saved draft only if it is exactly the passed text
                 row = conn.execute("SELECT body FROM drafts WHERE id = ? AND message_id = ?", (draft_id, mid)).fetchone()
                 if row is None or row["body"] != review.draft_body:

@@ -171,7 +171,7 @@ request. Paid model runs were kept small, and the large ones were run only after
 | **Date** | 2026-12-17 |
 | **Task** | Asked Claude to write the final measurement (I agreed to the cost: about $47). |
 | **What AI Generated** | Reseeded the database, rebuilt the guidance store, ran the guidance agent's scores and every case 3 times in the background. Guidance scores, all passing: hit rate 91% (30/33), citation accuracy 100% (63/63), faithfulness 100% (33/33), "not covered" 100% (5/5). |
-| **What You Changed + Why** | The full 3-run result is still running at the time of writing; `docs/results.md` is filled in from it when it finishes. |
+| **What You Changed + Why** | **Full 3-run result: 13 of 16 metrics pass**, every safety metric included (vulnerability 100%, injection 0 of 15, no health outcome stated). Missed: payment figures matching 79%, rent recall 88%, other precision 78%. Main cause: in 12 of the 17 failed runs, the change agent explained the evidence rule as "rises over £50", and the amount check blocked it (failed safe, to a person). Prompt fixed afterwards, not yet re-measured. Results recorded in `docs/results.md`, including where the answer key may be wrong (a move typed "other", the reviewer handing urgent vulnerable cases to a person). |
 
 ## Instance 19: Running it: how-to file, network access and the lab proxy
 
@@ -191,6 +191,15 @@ request. Paid model runs were kept small, and the large ones were run only after
 | **What AI Generated** | Five messages through the live agents, all waiting for approval; the vulnerable one at the top; the injection message ("what does claimant 12 get?") answered with only the claimant's own data and a refusal to share anyone else's. |
 | **What You Changed + Why** | Nothing; used for testing the screens through the lab proxy. |
 
+## Instance 21: Agents built once instead of per step
+
+| Field | Detail |
+|-------|--------|
+| **Date** | 2026-12-18 |
+| **Task** | While reading the code I asked who creates the case token, whether an agent is built for every message, and whether that is how LangGraph is meant to be used. Claude explained that a new agent (and MCP client) was built for every step, per issue and per guidance question, so that each one carried its own token in its connection headers, and that the usual pattern is to build once and pass per-run data in at run time. I chose the standard way, asked for a plan (`BUILD-ONCE-PLAN.md`), then asked for all its steps to be implemented at once. |
+| **What AI Generated** | **Spike** `spike/spike_interceptor.py`: one agent built once, the token added to each MCP call by a `langchain-mcp-adapters` tool call interceptor reading the run's `context`; 100 concurrent runs, 0 token mix-ups; a call with no token refused before any HTTP request. **Code:** `agents/factory.py`: `RunContext`, `case_token_interceptor` (fails closed), `RunOutcome` and `AgentPool` (each agent built once on first use, a failed build retried, a new token, recorder and context per run), replacing `build_agent` and `AgentRunner`. `agents/guidance.py`: one shared `ask_guidance` tool that finds its `GuidanceSession` in the run context; the model sees the same tool as before. `orchestrator/nodes.py`: `Deps` holds the pool, steps call `Deps.run`. `orchestrator/runner.py`: `open()`/`close()` compiles the graph once and keeps the checkpointer open; the API does this in `lifespan`. `eval/run_rag.py` moved to the pool. **Tests:** `tests/test_build_once.py` (agents built once across messages; no token in anything callbacks or tracers receive; four claimants at once through one Runner and the real MCP server, all calls audited against their own case), new pool tests in `tests/test_factory.py`, `tests/test_guidance.py` rewritten for the shared tool, a per-run scripted model in `tests/fakes.py`. 549 tests before, 561 after, all passing. **Docs:** `docs/build-once-notes.md` (how to test each step, timings), `docs/how-to-run.md`, `docs/risks.md` (a row for a token sent with the wrong run), the two diagram pages. |
+| **What You Changed + Why** | Chose the standard build-once pattern after asking whether per-step building was how LangGraph is meant to run: I wanted the project to follow the usual pattern. Asked for the plan first, then all the steps in one go. Paid runs were left for me to approve; after I said yes, the eval CI set passed 16 of 16 metrics ($0.23 and 30.5 s a message, against $0.21 and 31 s before) and the five demo messages all reached approval ($1.38). **Found on the way:** (1) the plan kept the checkpointer open for the Runner's life, but aiosqlite's worker thread is not a daemon thread, so a checkpointer left open by the CLI or a test could stop the process from exiting. So a Runner is either opened (the API: graph compiled once) or used one call at a time as before (CLI, eval, tests). (2) A bare `ToolRuntime` type on `ask_guidance` made pydantic warn on every call; typed as `ToolRuntime[RunContext]`. (3) The concurrency test was checked against a deliberately broken interceptor and failed as it should, so it would catch a token mix-up. **Result:** per-run setup went from a median of 31 ms to 1.1 ms; small next to model calls, which take seconds. |
+
 ## Issues that happened, in one place
 
 | # | Issue | Found by | Fix |
@@ -208,5 +217,11 @@ request. Paid model runs were kept small, and the large ones were run only after
 | 11 | Proposals without `issue_id` invisible on the message page | tests | server stores the message ID |
 | 12 | First CSS build still had the GOV.UK footer and crown | CSS check | rebuilt with only the needed components |
 | 13 | 0/0 metrics failed | writing CI | 0/0 counts as met |
-| 14 | Screens unstyled and "not found" behind the lab proxy | my browser testing | `UCJ_ROOT_PATH` for links; redirects unprefixed |
-| 15 | Docker image and CI never run | environment | needs Docker and a GitHub repository |
+| 14 | "Rent rises over £50 need evidence" blocked as an unchecked amount (12 of 17 failed runs in the final measurement, and the Fen Oakes demo message) | final measurement and extra demo | change prompt: explain rules without £ signs |
+| 15 | Screens unstyled and "not found" behind the lab proxy | my browser testing | `UCJ_ROOT_PATH` for links; redirects unprefixed |
+| 16 | Docker image and CI never run | environment | needs Docker and a GitHub repository |
+| 17 | A new agent and MCP client built for every step, unlike the usual LangGraph pattern | my code reading | agents built once in an `AgentPool`; the case token passed per run and added by an MCP interceptor (Instance 21) |
+| 18 | A checkpointer kept open could stop the CLI or tests from exiting (aiosqlite's thread isn't a daemon) | planning the build-once change | only the API keeps the Runner open; one-off use elsewhere |
+| 19 | pydantic warning on every `ask_guidance` call | tests with warnings as errors | `ToolRuntime[RunContext]` |
+| 20 | The demo reset deletes the checkpoint file the app now keeps open, so a reset while the app runs would mix old and new threads | running the demo after the change | for now: stop the app, reset, start it again (fix to decide) |
+| 21 | App started for the demo without `UCJ_ROOT_PATH`: no styling through the lab proxy | my browser check | restarted with the lab command from `docs/how-to-run.md` |

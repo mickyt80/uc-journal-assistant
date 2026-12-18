@@ -76,9 +76,13 @@ def create_app(runner: Runner | None = None, db_path: str | Path | None = None,
                 server = ServerProcess(db_path, db_path.with_suffix(".mcp.log"))
                 mcp_url = server.start()
             app.state.runner = Runner(deps=Deps.from_settings(db_path=db_path, mcp_url=mcp_url))
+        # The graph is compiled once and the checkpointer stays open while the app runs; the agents
+        # are built once, on first use, and shared by every message (BUILD-ONCE-PLAN.md).
+        await app.state.runner.open()
         try:
             yield
         finally:
+            await app.state.runner.close()
             if server:
                 server.stop()
 

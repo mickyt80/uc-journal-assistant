@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>UC journal assistant architecture</title>
+<meta name="claude:search" content="An architecture diagram of a journal assistant prototype: the FastAPI app, the LangGraph orchestrator, the Claude agents, a separate MCP server, and the SQLite and Chroma stores, with labelled arrows. Below it, a table of the services and the steps one message takes. A system component diagram and request-flow explainer.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e7e4df,#171513);--ink:light-dark(#111,#eeeae4);--panel:light-dark(#fff,#24211e);--soft:light-dark(#555,#b5afa6);--line:light-dark(#111,#d9d4cc);--brick:light-dark(#c8371e,#ff6b4f);--zone:light-dark(#f3f1ed,#1e1b18)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(24px,4vw,56px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(32px,4.5vw,48px);line-height:1.05;margin:0 0 12px;font-weight:700}
+h2{font-size:26px;line-height:1.15;margin:0 0 14px}
+p{margin:0 0 12px;max-width:70ch}
+.lede{font-size:17px}
+figure{margin:20px 0 0;background:var(--panel);padding:16px;border:1px solid var(--line)}
+.scroll{overflow-x:auto}
+svg{display:block;width:100%;min-width:900px;height:auto;color:var(--line)}
+figcaption{font-size:14px;color:var(--soft);margin-top:10px;max-width:none}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.9em;overflow-wrap:anywhere}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,460px),1fr));gap:32px}
+table{border-collapse:collapse;width:100%;background:var(--panel)}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid color-mix(in srgb,var(--line) 25%,transparent);vertical-align:top;font-size:15px}
+th{border-bottom:2px solid var(--line);font-weight:600}
+ol{margin:0;padding-left:1.3em}
+ol li{margin-bottom:8px}
+.k{color:var(--brick);font-weight:600}
+.zone{background:var(--zone)}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;font-weight:600}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<section class="band">
+<div class="wrap">
+<h1>UC journal assistant: services and components</h1>
+<p class="lede">Two long-running servers do the work. The <b>app</b> (FastAPI, port 8000) receives messages, runs the LangGraph graph and the Claude agents, and serves the case manager screens. The <b>MCP server</b> (port 8765) is the agents' only way into the claimant data, and it checks a <span class="k">case token</span> on every tool call.</p>
+
+<figure>
+<div class="scroll">
+<svg viewBox="0 0 1300 790" role="img" aria-label="Callers reach the FastAPI app; inside it the API starts the LangGraph orchestrator, which builds Claude agents; the agents call the Anthropic API for the model and the MCP server for tools, sending a case token; the app and the MCP server share the SQLite database, the graph keeps paused state in a checkpoint database, and the MCP server searches a Chroma guidance store." font-family="Schibsted Grotesk, system-ui, sans-serif" font-size="13">
+<defs>
+<marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker>
+<marker id="r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--brick)"/></marker>
+</defs>
+
+<!-- callers -->
+<g fill="var(--zone)" stroke="currentColor" stroke-width="1.2">
+<rect x="20" y="70" width="180" height="60"/>
+<rect x="20" y="190" width="180" height="60"/>
+<rect x="20" y="400" width="180" height="60"/>
+<rect x="20" y="500" width="180" height="60"/>
+</g>
+<g fill="var(--ink)">
+<text x="34" y="96" font-weight="700" font-size="14">Demo script / curl</text><text x="34" y="116" fill="var(--soft)">data/demo.py</text>
+<text x="34" y="216" font-weight="700" font-size="14">Case manager browser</text><text x="34" y="236" fill="var(--soft)">ui/ pages</text>
+<text x="34" y="426" font-weight="700" font-size="14">Eval runner</text><text x="34" y="446" fill="var(--soft)">eval/run.py, skips API</text>
+<text x="34" y="526" font-weight="700" font-size="14">LangGraph Studio</text><text x="34" y="546" fill="var(--soft)">langgraph dev, skips API</text>
+<text x="20" y="44" font-weight="700" fill="var(--soft)">Callers</text>
+</g>
+
+<!-- app container -->
+<rect x="300" y="20" width="450" height="520" fill="none" stroke="currentColor" stroke-width="2"/>
+<text x="316" y="44" font-weight="700" font-size="15" fill="var(--ink)">app: FastAPI :8000</text>
+<text x="734" y="44" text-anchor="end" fill="var(--soft)">uvicorn api.main:app</text>
+
+<g fill="var(--panel)" stroke="currentColor" stroke-width="1.2">
+<rect x="320" y="64" width="410" height="76"/>
+<rect x="320" y="170" width="410" height="120"/>
+<rect x="360" y="320" width="370" height="200"/>
+</g>
+<g fill="var(--ink)">
+<text x="334" y="90" font-weight="700" font-size="14">api/ + ui/</text>
+<text x="334" y="110" fill="var(--soft)">POST /messages, GET /queue, approve, edit, reject</text>
+<text x="334" y="128" fill="var(--soft)">server-rendered queue and message pages</text>
+
+<text x="334" y="196" font-weight="700" font-size="14">orchestrator/</text>
+<text x="334" y="216" fill="var(--soft)">Runner + LangGraph graph (runner.py, graph.py, nodes.py)</text>
+<text x="334" y="246" font-size="12">load_message → triage → payment | change | health</text>
+<text x="334" y="264" font-size="12">→ review → save_draft → approval (pause) → apply</text>
+<text x="334" y="282" font-size="12" fill="var(--soft)">apply: the only step that posts a reply or changes a claimant</text>
+
+<text x="374" y="346" font-weight="700" font-size="14">agents/</text>
+<text x="374" y="366" fill="var(--soft)">AgentPool: each built once;</text>
+<text x="374" y="384" fill="var(--brick)" font-weight="600">one case token per agent per message</text>
+</g>
+<g fill="var(--zone)" stroke="currentColor" stroke-width="1">
+<rect x="374" y="400" width="106" height="34"/><rect x="492" y="400" width="106" height="34"/><rect x="610" y="400" width="106" height="34"/>
+<rect x="374" y="446" width="106" height="34"/><rect x="492" y="446" width="106" height="34"/><rect x="610" y="446" width="106" height="34"/>
+</g>
+<g fill="var(--ink)" text-anchor="middle">
+<text x="427" y="422">triage</text><text x="545" y="422">payment</text><text x="663" y="422">change</text>
+<text x="427" y="468">health</text><text x="545" y="468">guidance</text><text x="663" y="468">reviewer</text>
+</g>
+<text x="374" y="506" font-size="12" fill="var(--soft)">Claude Opus 5.5, structured output, call limits</text>
+
+<!-- external + MCP -->
+<g fill="var(--panel)" stroke="currentColor" stroke-width="1.2">
+<rect x="840" y="70" width="290" height="90"/>
+</g>
+<rect x="840" y="300" width="290" height="220" fill="var(--panel)" stroke="var(--brick)" stroke-width="2"/>
+<g fill="var(--ink)">
+<text x="854" y="96" font-weight="700" font-size="14">Anthropic API</text>
+<text x="854" y="116" fill="var(--soft)">Claude Opus 5.5</text>
+<text x="854" y="136" fill="var(--soft)">outside the system: HTTPS, API key</text>
+
+<text x="854" y="326" font-weight="700" font-size="15">MCP server :8765/mcp</text>
+<text x="854" y="346" fill="var(--soft)">mcp_server/, a separate process</text>
+<text x="854" y="374" fill="var(--brick)" font-weight="600">guards: token → message, claimant, agent</text>
+<text x="854" y="392">allowlist per agent, field rules</text>
+<text x="854" y="418" font-weight="600">7 tools</text>
+<text x="854" y="436" font-size="12">read_message, read_claimant_summary,</text>
+<text x="854" y="452" font-size="12">read_statements, calculate_award,</text>
+<text x="854" y="468" font-size="12">propose_change, search_guidance, save_draft</text>
+<text x="854" y="496">audit: one row per call, allowed or refused</text>
+</g>
+
+<!-- stores -->
+<g fill="var(--zone)" stroke="currentColor" stroke-width="1.2">
+<rect x="300" y="610" width="170" height="100"/>
+<rect x="510" y="610" width="410" height="110"/>
+<rect x="960" y="610" width="170" height="100"/>
+</g>
+<rect x="1160" y="610" width="125" height="100" fill="none" stroke="currentColor" stroke-width="1.2" stroke-dasharray="5 4"/>
+<g fill="var(--ink)">
+<text x="300" y="596" font-weight="700" fill="var(--soft)">Stores</text>
+<text x="314" y="636" font-weight="700" font-size="14">checkpoints.sqlite</text>
+<text x="314" y="656" fill="var(--soft)">LangGraph saver</text>
+<text x="314" y="674" fill="var(--soft)">paused graphs,</text>
+<text x="314" y="692" fill="var(--soft)">one thread per message</text>
+
+<text x="524" y="636" font-weight="700" font-size="14">SQLite: data/ucj.db</text>
+<text x="524" y="658">claimants · statements · journal_messages</text>
+<text x="524" y="678">issues · drafts · proposed_changes</text>
+<text x="524" y="698"><tspan fill="var(--brick)" font-weight="600">case_tokens</tspan> · agent_runs · audit_log</text>
+
+<text x="974" y="636" font-weight="700" font-size="14">Chroma store</text>
+<text x="974" y="656" fill="var(--soft)">rag/chroma_store</text>
+<text x="974" y="674" fill="var(--soft)">guidance chunks,</text>
+<text x="974" y="692" fill="var(--soft)">local MiniLM + BM25</text>
+
+<text x="1174" y="636" font-weight="700" font-size="14">init job</text>
+<text x="1174" y="656" fill="var(--soft)">runs once:</text>
+<text x="1174" y="674" fill="var(--soft)">seeds ucj.db,</text>
+<text x="1174" y="692" fill="var(--soft)">builds Chroma</text>
+</g>
+
+<!-- arrows -->
+<g stroke="currentColor" stroke-width="1.5" fill="none" marker-end="url(#a)">
+<path d="M200 100H320"/>
+<path d="M200 220H250V120H320"/>
+<path d="M200 430H260V250H320" stroke-dasharray="6 4"/>
+<path d="M200 530H280V270H320" stroke-dasharray="6 4"/>
+<path d="M525 140V170"/>
+<path d="M545 290V320"/>
+<path d="M730 360H790V115H840"/>
+<path d="M338 290V610"/>
+<path d="M620 520V610"/>
+<path d="M870 520V610" />
+<path d="M1050 520V610"/>
+</g>
+<path d="M730 440H840" stroke="var(--brick)" stroke-width="2.5" fill="none" marker-end="url(#r)"/>
+
+<g fill="var(--ink)" font-size="12">
+<text x="208" y="92">POST /messages</text>
+<text x="208" y="240">queue, decisions</text>
+<text x="535" y="160">run_message, resume</text>
+<text x="555" y="310">Deps.run()</text>
+<text x="798" y="232">model calls</text>
+<text x="785" y="430" text-anchor="middle" fill="var(--brick)" font-weight="600">tool calls</text>
+<text x="785" y="460" text-anchor="middle" fill="var(--brick)" font-weight="600">x-case-token</text>
+<text x="346" y="572">pause /</text>
+<text x="346" y="586">resume</text>
+<text x="628" y="568">statuses, tokens,</text>
+<text x="628" y="582">agent_runs, reply</text>
+<text x="878" y="568">data, changes,</text>
+<text x="878" y="582">drafts, audit</text>
+<text x="1058" y="575">guidance search</text>
+</g>
+</svg>
+</div>
+<figcaption>Solid arrows are what runs in the demo. Dashed arrows are other ways in: the eval runner and LangGraph Studio skip the API and run the graph directly. The red path is the case token: the agent pool writes it to <code>case_tokens</code> for each run, an interceptor adds it to each MCP call's headers, and the server looks it up on every call. The model never sees it.</figcaption>
+</figure>
+</div>
+</section>
+
+<section class="band zone">
+<div class="wrap cols">
+<div>
+<h2>The services (docker-compose.yml)</h2>
+<table class="stack">
+<thead><tr><th>Service</th><th>Starts</th><th>Port</th><th>Code</th></tr></thead>
+<tbody>
+<tr><td>init</td><td>Seeds the database and builds the guidance store if they're missing, then exits</td><td>none</td><td><code>data/seed.py</code>, <code>rag/ingest.py</code></td></tr>
+<tr><td>mcp</td><td><code>python -m mcp_server.server</code></td><td>8765, internal only</td><td><code>mcp_server/</code>, <code>rag/</code></td></tr>
+<tr><td>app</td><td><code>uvicorn api.main:app</code></td><td>8000, published</td><td><code>api/</code>, <code>ui/</code>, <code>orchestrator/</code>, <code>agents/</code></td></tr>
+<tr><td>demo</td><td><code>python -m data.demo</code>, on demand</td><td>none</td><td><code>data/demo.py</code></td></tr>
+<tr><td>eval</td><td><code>python -m eval.run</code>, on demand</td><td>none</td><td><code>eval/</code>, with its own temporary DB and MCP server</td></tr>
+</tbody>
+</table>
+<p style="margin-top:12px;font-size:14px">All services share one entry point, <code>scripts/entrypoint.sh</code>. The <code>db</code> and <code>chroma</code> volumes are shared between them. <code>UCJ_START_MCP=1</code> makes the app start its own MCP server instead of using the <code>mcp</code> service.</p>
+</div>
+<div>
+<h2>One message, end to end</h2>
+<ol>
+<li><code>POST /messages</code> saves the message and returns 202. The graph runs as a background task.</li>
+<li><code>Runner.run_message</code> starts the graph with <code>message_id</code> and <code>claimant_id</code>. The thread ID is the message ID. The app compiled the graph once, at startup (<code>Runner.open()</code> in <code>lifespan</code>).</li>
+<li>Each agent step calls <code>Deps.run</code>. The agent itself was built once, on first use, and is shared. Each run gets a new <span class="k">case token</span> in its <code>RunContext</code>, and an interceptor adds it to every MCP call.</li>
+<li>The agent asks Claude, and Claude asks for tools. Each tool call goes to the MCP server, which checks the token, the allowlist and the IDs, then writes an audit row.</li>
+<li>The specialists and the reviewer can call <code>ask_guidance</code>, which runs the guidance agent with its own token to search Chroma.</li>
+<li>The reviewer checks the draft and may save it with its <code>save_draft</code> tool; the <code>save_draft</code> step saves it if not, and adds the checklist. The graph pauses at <code>approval</code> and stores its state in <code>checkpoints.sqlite</code>.</li>
+<li>A case manager approves, edits or rejects. <code>Runner.resume</code> continues to <code>apply</code>, which posts the reply and applies any changes.</li>
+</ol>
+</div>
+</div>
+</section>
+</body>
+</html>

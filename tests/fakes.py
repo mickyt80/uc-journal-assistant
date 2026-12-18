@@ -73,16 +73,53 @@ class ScriptedModel(BaseChatModel):
         return self._generate(messages, stop, run_manager, **kwargs)
 
 
+class RunScriptedModel(BaseChatModel):
+    """One model for every run of one agent (the pool builds each agent once). Each new run takes
+    the next script for that agent from `source`; later calls in the same run continue that script.
+    Runs are told apart by the id LangGraph gives their first message, so runs at the same time
+    (parallel branches) each keep their own script."""
+
+    source: Any
+    agent: str
+    active: dict = {}
+    bound_tools: list[str] = []
+
+    @property
+    def _llm_type(self) -> str:
+        return "run-scripted"
+
+    def bind_tools(self, tools, **kwargs):
+        self.bound_tools = [getattr(t, "name", None) or t.get("name") for t in tools]
+        return self
+
+    def _script_for(self, messages) -> list:
+        first = next(m for m in messages if m.type != "system")
+        key = first.id or id(first)
+        if key not in self.active:
+            queue = self.source.scripts[self.agent]
+            if not queue:
+                raise RuntimeError(f"no script left for the {self.agent} agent")
+            self.active[key] = list(queue.pop(0))
+        return self.active[key]
+
+    def _generate(self, messages, stop=None, run_manager=None, **kwargs):
+        script = self._script_for(messages)
+        if not script:
+            raise RuntimeError("scripted model ran out of replies")
+        return ChatResult(generations=[ChatGeneration(message=script.pop(0))])
+
+    async def _agenerate(self, messages, stop=None, run_manager=None, **kwargs):
+        return self._generate(messages, stop, run_manager, **kwargs)
+
+
 class Scripts:
     """model_factory for the graph: each agent run takes the next script for that agent's name."""
 
     def __init__(self, **scripts: list[list[AIMessage]]):
         self.scripts = defaultdict(list, {k: list(v) for k, v in scripts.items()})
 
-    def __call__(self, spec) -> ScriptedModel:
-        if not self.scripts[spec.name]:
-            raise RuntimeError(f"no script left for the {spec.name} agent")
-        return ScriptedModel(script=list(self.scripts[spec.name].pop(0)))
+    def __call__(self, spec) -> RunScriptedModel:
+        return RunScriptedModel(source=self, agent=spec.name)
 
 
 def local_tools(db_path: str | Path):
@@ -165,6 +202,6 @@ def local_tools(db_path: str | Path):
              (read_message, read_claimant_summary, read_statements, calculate_award, propose_change,
               search_guidance, save_draft)]
 
-    async def load(url, headers):
+    async def load(url, interceptors):
         return tools
     return load

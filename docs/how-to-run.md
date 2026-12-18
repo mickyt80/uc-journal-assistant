@@ -69,6 +69,11 @@ python -m mcp_server.server                # terminal 1a: MCP server on 127.0.0.
 uvicorn api.main:app --port 8000           # terminal 1b: API and screens
 ```
 
+The app builds each agent once, the first time a message needs it, and loads the MCP server's tool
+list then (`BUILD-ONCE-PLAN.md`). If the MCP server isn't up yet, that message fails and the next one
+tries again. Because the agents are kept, a change to a prompt (`agents/prompts/*.md`) or an agent's
+settings takes effect only after restarting the app.
+
 ### 4. Open the screens
 
 http://localhost:8000/ and choose a case manager (for example Sam Ridley). The queue is empty after
@@ -81,6 +86,15 @@ The five demo messages (resets the database and checkpoints first; about $1, abo
 ```bash
 source .venv/bin/activate
 python -m data.demo
+```
+
+More examples (nine more messages: earnings taper, a housing rise, a £30 deduction, a rent rise
+needing evidence, a vulnerable claimant whose partner left, a health worsening, how UC is paid,
+starting work, and a second injection; about $0.20 each):
+
+```bash
+python -m data.demo --more          # reset, then all 14 (about $3)
+python -m data.demo --extra-only    # keep what's in the queue, add the nine (about $2)
 ```
 
 | Claimant | Shows |
@@ -220,6 +234,7 @@ Results go to `eval/results/`; the metrics page shows the latest. Targets are in
 |---|---|
 | `ANTHROPIC_API_KEY is not set` | add it to `.env` |
 | Message stays "Processing" | the MCP server isn't running or `MCP_SERVER_URL` is wrong: check terminal 1 and `data/ucj.mcp.log` |
+| A prompt change has no effect | the app builds each agent once: restart it |
 | `GuidanceNotBuilt` or guidance tests fail | `python -m rag.ingest` |
 | `address already in use` | another app is on port 8000: `--port 8001`, or stop it |
 | Old drafts appear for new messages | you reseeded without deleting the checkpoints: `rm -f orchestrator/checkpoints.sqlite*` |

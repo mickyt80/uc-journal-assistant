@@ -414,3 +414,24 @@ def test_every_address_carries_the_proxy_prefix(env, monkeypatch):
         addresses = re.findall(r'(?:href|action|src)="(/[^"]*)"', html) + re.findall(r"from '(/[^']*)'", html)
         assert addresses and all(a.startswith("/proxy/8000/") for a in addresses), addresses
     assert 'href="/proxy/8000/ui/assets/app-css"' in pages[0]
+
+
+def test_demo_extra_messages_added_without_reset(env):
+    from data.demo import DEMO_MESSAGES, EXTRA_MESSAGES, reset_and_send
+    from data.seed import seed
+    seed(env.db)
+    app = create_app(runner=env.runner(Scripts()), results_dir=env.tmp)
+
+    async def no_agents(message_id):
+        return None
+    app.state.runner.run_message = no_agents
+    with TestClient(app) as c:
+        first = reset_and_send(client=c, db_path=env.db, checkpoint_path=env.tmp / "cp.sqlite", wait_s=0)
+        more = reset_and_send(client=c, db_path=env.db, checkpoint_path=env.tmp / "cp.sqlite", wait_s=0,
+                              messages=EXTRA_MESSAGES, do_reset=False)
+    assert len(first) == len(DEMO_MESSAGES) and len(more) == len(EXTRA_MESSAGES)
+    bodies = [r["body"] for r in env.rows("SELECT body FROM journal_messages ORDER BY id")]
+    assert bodies == [m.body for m in DEMO_MESSAGES + EXTRA_MESSAGES]
+    # every extra message is for a seeded claimant, none repeats a core demo claimant
+    ids = {m.claimant_id for m in EXTRA_MESSAGES}
+    assert ids <= set(range(1, 21)) and not ids & {m.claimant_id for m in DEMO_MESSAGES}

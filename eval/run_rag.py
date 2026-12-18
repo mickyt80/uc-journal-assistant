@@ -147,12 +147,11 @@ async def run_agent(cases: list[RagCase], workdir: Path, model_factory=None) -> 
     out = []
     try:
         for c in cases:
-            runner = await deps.agent(GUIDANCE, mid, 1)
             try:
-                answer = await runner.run(instruction(c.question))
-                out.append(AgentAnswer(c, answer, retrieved_chunks(runner.last_tool_calls)))
+                outcome = await deps.run(GUIDANCE, mid, 1, instruction(c.question))
+                out.append(AgentAnswer(c, outcome.result, retrieved_chunks(outcome.tool_calls)))
             except AgentRunError as e:
-                out.append(AgentAnswer(c, None, retrieved_chunks(runner.last_tool_calls), str(e)))
+                out.append(AgentAnswer(c, None, retrieved_chunks(e.tool_calls), str(e)))
             print(f"  {c.id}: {'covered' if out[-1].answer and out[-1].answer.covered else 'not covered'}"
                   + (f" ERROR {out[-1].error}" if out[-1].error else ""), file=sys.stderr)
     finally:

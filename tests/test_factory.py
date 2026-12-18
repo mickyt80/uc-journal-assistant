@@ -1,4 +1,5 @@
-"""Day 2 step 2: the agent factory and cost tracker.
+"""Day 2 step 2: the agent factory and cost tracker; since BUILD-ONCE-PLAN.md, the agent pool
+(each agent built once, the case token passed per run and added to each MCP call).
 
 No API key and no network: a scripted fake model stands in for Claude, and fake tools stand in for
 the MCP server (except the last test, which uses the real server over HTTP).
@@ -23,7 +24,7 @@ from langchain_core.outputs import ChatGeneration, ChatResult
 from langchain_core.tools import tool
 
 from agents import factory as f
-from tests.fakes import ScriptedModel, ai, call
+from tests.fakes import ScriptedModel, Scripts, ai, call
 from agents.cost_tracker import ModelCall, PRICES, UNKNOWN_PRICE, price_for
 from agents.schemas import TriageResult
 from data.db import connect
@@ -71,11 +72,43 @@ def propose_change(claimant_id: int, field: str, new_value: str) -> str:
 SERVER_TOOLS = [read_message, read_claimant_summary, read_statements, calculate_award, propose_change]
 
 
-def fake_loader(tools=SERVER_TOOLS, seen_headers: list | None = None):
-    async def load(url, headers):
-        if seen_headers is not None:
-            seen_headers.append(headers)
+def fake_loader(tools=SERVER_TOOLS, calls: list | None = None):
+    async def load(url, interceptors):
+        if calls is not None:
+            calls.append(interceptors)
         return list(tools)
+    return load
+
+
+def intercepting_loader(seen: list):
+    """Tools that, like the MCP adapter's, send every call through the interceptors. The fake
+    "server" records the headers it received and the message it was asked about."""
+    from langchain.tools import ToolRuntime
+    from langchain_mcp_adapters.interceptors import MCPToolCallRequest
+
+    async def through(name, args, runtime, interceptors):
+        async def handler(request):
+            seen.append({"tool": name, "headers": dict(request.headers or {}), "args": request.args})
+            return json.dumps({"message_id": args.get("message_id"), "body": "why is my payment lower"})
+        h = handler
+        for i in reversed(interceptors):
+            h = (lambda inner, icpt: (lambda req: icpt(req, inner)))(h, i)
+        return await h(MCPToolCallRequest(name=name, args=args, server_name="uc", runtime=runtime))
+
+    def make(interceptors):
+        @tool
+        async def read_message(message_id: int, runtime: ToolRuntime[f.RunContext]) -> str:
+            """Read the message."""
+            return await through("read_message", {"message_id": message_id}, runtime, interceptors)
+
+        @tool
+        async def read_claimant_summary(claimant_id: int, runtime: ToolRuntime[f.RunContext]) -> str:
+            """Read the claimant summary."""
+            return await through("read_claimant_summary", {"claimant_id": claimant_id}, runtime, interceptors)
+        return [read_message, read_claimant_summary]
+
+    async def load(url, interceptors):
+        return make(interceptors)
     return load
 
 
@@ -117,11 +150,15 @@ def runs(path) -> list[dict]:
 
 
 def build(db, prompt, script, loader=None, **kw):
+    """A pool with one scripted model, and the spec to run. `run(...)` runs it once."""
     path, msg = db
     model = ScriptedModel(script=script, **{k: kw.pop(k) for k in ("delay",) if k in kw})
-    runner = asyncio.run(f.build_agent(spec(prompt, **kw), msg, 1, db_path=path, model=model,
-                                       tool_loader=loader or fake_loader()))
-    return runner, model
+    pool = f.AgentPool(path, "unused", model_factory=lambda s: model, tool_loader=loader or fake_loader())
+    return pool, spec(prompt, **kw), model
+
+
+def run(pool, sp, msg, claimant=1, text="Triage message."):
+    return asyncio.run(pool.run(sp, msg, claimant, text))
 
 
 # ── AgentSpec ──────────────────────────────────────────────────────────────────
@@ -141,49 +178,102 @@ def test_spec_rejects_zero_limits(prompt):
         spec(prompt, max_tool_calls=0)
 
 
-# ── Building: tools and token ──────────────────────────────────────────────────
+# ── Building: tools, once ──────────────────────────────────────────────────────
 
 def test_agent_sees_only_its_allowed_tools(db, prompt):
-    runner, model = build(db, prompt, [ai(TRIAGE_JSON)])
-    assert sorted(runner.tool_names) == ["read_claimant_summary", "read_message"]
-    asyncio.run(runner.run("Triage message."))
+    pool, sp, model = build(db, prompt, [ai(TRIAGE_JSON)])
+    run(pool, sp, db[1])
+    assert sorted(pool.tool_names(sp)) == ["read_claimant_summary", "read_message"]
     assert sorted(model.bound_tools) == ["read_claimant_summary", "read_message"]
 
 
 def test_missing_allowed_tool_fails_loudly(db, prompt):
+    pool, sp, _ = build(db, prompt, [], loader=fake_loader([read_message]))
     with pytest.raises(f.AgentRunError) as e:
-        build(db, prompt, [], loader=fake_loader([read_message]))
+        run(pool, sp, db[1])
     assert e.value.kind == "config" and "read_claimant_summary" in e.value.detail
 
 
 def test_wrong_claimant_for_message(db, prompt):
-    path, msg = db
+    pool, sp, _ = build(db, prompt, [])
     with pytest.raises(f.AgentRunError) as e:
-        asyncio.run(f.build_agent(spec(prompt), msg, 2, db_path=path, model=ScriptedModel(script=[]),
-                                  tool_loader=fake_loader()))
+        run(pool, sp, db[1], claimant=2)
     assert e.value.kind == "config"
 
 
 def test_server_unreachable_is_tool_error(db, prompt):
-    async def down(url, headers):
+    async def down(url, interceptors):
         raise ConnectionError("refused")
+    pool, sp, _ = build(db, prompt, [], loader=down)
     with pytest.raises(f.AgentRunError) as e:
-        build(db, prompt, [], loader=down)
+        run(pool, sp, db[1])
     assert e.value.kind == "tool"
 
 
 def test_missing_prompt_file(db, prompt):
+    pool, sp, _ = build(db, prompt, [], prompt_file="agents/prompts/nope.md")
     with pytest.raises(f.AgentRunError) as e:
-        build(db, prompt, [], prompt_file="agents/prompts/nope.md")
+        run(pool, sp, db[1])
     assert e.value.kind == "config"
 
 
+def test_each_agent_built_once_and_tools_loaded_once(db, prompt):
+    path, msg = db
+    loads: list = []
+    pool, sp, _ = build(db, prompt, [ai(TRIAGE_JSON), ai(TRIAGE_JSON), ai(TRIAGE_JSON)],
+                        loader=fake_loader(calls=loads))
+
+    async def three():
+        for _ in range(3):
+            await pool.run(sp, msg, 1, "Triage message.")
+    asyncio.run(three())
+    assert pool.builds == 1 and len(loads) == 1
+    assert loads[0] == [f.case_token_interceptor]
+    assert len(runs(path)) == 3
+    conn = connect(path)
+    assert conn.execute("SELECT COUNT(DISTINCT token) FROM case_tokens").fetchone()[0] == 3  # a token per run
+    conn.close()
+
+
+def test_failed_build_is_retried(db, prompt):
+    path, msg = db
+    attempts: list = []
+
+    async def flaky(url, interceptors):
+        attempts.append(1)
+        if len(attempts) == 1:
+            raise ConnectionError("not up yet")
+        return list(SERVER_TOOLS)
+    pool, sp, _ = build(db, prompt, [ai(TRIAGE_JSON)], loader=flaky)
+
+    async def twice():
+        with pytest.raises(f.AgentRunError):
+            await pool.run(sp, msg, 1, "Triage message.")
+        return await pool.run(sp, msg, 1, "Triage message.")
+    assert asyncio.run(twice()).result.issues[0].type == "payment_query"
+    assert len(attempts) == 2 and pool.builds == 1
+
+
+def test_extra_tool_the_pool_does_not_have(db, prompt):
+    pool, sp, _ = build(db, prompt, [], extra_tools=("ask_guidance",))
+    with pytest.raises(f.AgentRunError, match="needs a guidance session"):
+        run(pool, sp, db[1])
+
+    async def with_session():
+        return await pool.run(sp, db[1], 1, "x", guidance=object())
+    with pytest.raises(f.AgentRunError, match="needs extra tools"):
+        asyncio.run(with_session())
+
+
+# ── The case token: per run, in the headers, never seen by the model ───────────
+
 def test_token_in_headers_not_in_model_input(db, prompt):
     path, msg = db
-    headers: list = []
-    runner, model = build(db, prompt, [ai(TRIAGE_JSON)], loader=fake_loader(seen_headers=headers))
-    asyncio.run(runner.run("Triage message."))
-    token = headers[0][TOKEN_HEADER]
+    seen: list = []
+    script = [ai(tool_calls=[call("read_message", {"message_id": msg})]), ai(TRIAGE_JSON)]
+    pool, sp, model = build(db, prompt, script, loader=intercepting_loader(seen))
+    run(pool, sp, msg)
+    token = seen[0]["headers"][TOKEN_HEADER]
     conn = connect(path)
     row = conn.execute("SELECT * FROM case_tokens WHERE token = ?", (token,)).fetchone()
     conn.close()
@@ -194,6 +284,59 @@ def test_token_in_headers_not_in_model_input(db, prompt):
     assert token not in seen_text
 
 
+def test_concurrent_runs_on_one_agent_keep_their_own_tokens(db, prompt):
+    """Two claimants' messages through the same pooled agent at the same time, 20 rounds: every
+    MCP call carries the token of its own run."""
+    path, msg1 = db
+    conn = connect(path)
+    msg2 = conn.execute("INSERT INTO journal_messages (claimant_id, direction, body, created_at) "
+                        "VALUES (2, 'in', 'my rent went up', '2026-12-10T09:05:00')").lastrowid
+    conn.commit()
+    conn.close()
+
+    def script(m):
+        return [ai(tool_calls=[call("read_message", {"message_id": m})]), ai(TRIAGE_JSON)]
+    rounds = 20
+    scripts = Scripts(triage=[s for _ in range(rounds) for s in (script(msg1), script(msg2))])
+    seen: list = []
+    pool = f.AgentPool(path, "unused", model_factory=scripts, tool_loader=intercepting_loader(seen))
+    sp = spec(prompt)
+
+    async def go():
+        for _ in range(rounds):
+            await asyncio.gather(pool.run(sp, msg1, 1, "Triage message 1."),
+                                 pool.run(sp, msg2, 2, "Triage message 2."))
+    asyncio.run(go())
+    assert pool.builds == 1 and len(seen) == 2 * rounds
+    conn = connect(path)
+    for s in seen:
+        row = conn.execute("SELECT message_id FROM case_tokens WHERE token = ?",
+                           (s["headers"][TOKEN_HEADER],)).fetchone()
+        assert row["message_id"] == s["args"]["message_id"]
+    conn.close()
+
+
+def test_interceptor_refuses_a_call_without_a_token():
+    from langchain_mcp_adapters.interceptors import MCPToolCallRequest
+
+    called = []
+
+    async def handler(request):
+        called.append(request)
+    for runtime in (None, type("R", (), {"context": None})(),
+                    type("R", (), {"context": f.RunContext(token="", message_id=1, claimant_id=1, agent="triage")})()):
+        req = MCPToolCallRequest(name="read_message", args={}, server_name="uc", runtime=runtime)
+        with pytest.raises(f.AgentRunError) as e:
+            asyncio.run(f.case_token_interceptor(req, handler))
+        assert e.value.kind == "config"
+    assert called == []
+
+
+def test_run_context_never_prints_the_token():
+    ctx = f.RunContext(token="secret-token", message_id=3, claimant_id=1, agent="triage")
+    assert "secret-token" not in repr(ctx) and "secret-token" not in str(ctx)
+
+
 # ── Running: success and cost ──────────────────────────────────────────────────
 
 def test_successful_run_with_tool_calls(db, prompt):
@@ -201,11 +344,11 @@ def test_successful_run_with_tool_calls(db, prompt):
     script = [ai(tool_calls=[call("read_message", {"message_id": msg})]),
               ai(tool_calls=[call("read_claimant_summary", {"claimant_id": 1})]),
               ai(TRIAGE_JSON)]
-    runner, _ = build(db, prompt, script)
-    result = asyncio.run(runner.run("Triage message."))
-    assert isinstance(result, TriageResult) and result.issues[0].type == "payment_query"
-    assert [t.name for t in runner.last_tool_calls] == ["read_message", "read_claimant_summary"]
-    assert runner.last_tool_calls[0].json()["body"] == "why is my payment lower"
+    pool, sp, _ = build(db, prompt, script)
+    out = run(pool, sp, msg)
+    assert isinstance(out.result, TriageResult) and out.result.issues[0].type == "payment_query"
+    assert [t.name for t in out.tool_calls] == ["read_message", "read_claimant_summary"]
+    assert out.tool_calls[0].json()["body"] == "why is my payment lower"
 
     [row] = runs(path)
     assert row["agent"] == "triage" and row["outcome"] == "answered" and row["effort"] == "low"
@@ -220,9 +363,9 @@ def test_successful_run_with_tool_calls(db, prompt):
 
 def test_refusal(db, prompt):
     path, _ = db
-    runner, _ = build(db, prompt, [ai("", stop_reason="refusal")])
+    pool, sp, _ = build(db, prompt, [ai("", stop_reason="refusal")])
     with pytest.raises(f.AgentRunError) as e:
-        asyncio.run(runner.run("Triage message."))
+        run(pool, sp, db[1])
     assert e.value.kind == "refusal"
     assert runs(path)[0]["outcome"] == "refused" and runs(path)[0]["input_tokens"] == 1000
 
@@ -231,9 +374,9 @@ def test_refusal(db, prompt):
                                   json.dumps({"issues": [{"type": "rent"}]})])
 def test_output_not_fitting_schema(db, prompt, text):
     path, _ = db
-    runner, _ = build(db, prompt, [ai(text)])
+    pool, sp, _ = build(db, prompt, [ai(text)])
     with pytest.raises(f.AgentRunError) as e:
-        asyncio.run(runner.run("Triage message."))
+        run(pool, sp, db[1])
     assert e.value.kind == "schema"
     assert runs(path)[0]["outcome"] == "failed"
 
@@ -241,27 +384,28 @@ def test_output_not_fitting_schema(db, prompt, text):
 def test_tool_call_limit(db, prompt):
     path, msg = db
     script = [ai(tool_calls=[call("read_message", {"message_id": msg}, i)]) for i in range(5)] + [ai(TRIAGE_JSON)]
-    runner, _ = build(db, prompt, script, max_tool_calls=2)
+    pool, sp, _ = build(db, prompt, script, max_tool_calls=2)
     with pytest.raises(f.AgentRunError) as e:
-        asyncio.run(runner.run("Triage message."))
+        run(pool, sp, msg)
     assert e.value.kind == "limit"
     assert runs(path)[0]["outcome"] == "failed"
+    assert [t.name for t in e.value.tool_calls][:2] == ["read_message", "read_message"]  # kept for the graph
 
 
 def test_model_call_limit(db, prompt):
     path, msg = db
     script = [ai(tool_calls=[call("read_message", {"message_id": msg}, i)]) for i in range(5)] + [ai(TRIAGE_JSON)]
-    runner, _ = build(db, prompt, script, max_tool_calls=10, max_model_calls=2)
+    pool, sp, _ = build(db, prompt, script, max_tool_calls=10, max_model_calls=2)
     with pytest.raises(f.AgentRunError) as e:
-        asyncio.run(runner.run("Triage message."))
+        run(pool, sp, msg)
     assert e.value.kind == "limit"
 
 
 def test_timeout(db, prompt):
     path, _ = db
-    runner, _ = build(db, prompt, [ai(TRIAGE_JSON)], delay=1.0, timeout_s=0.1)
+    pool, sp, _ = build(db, prompt, [ai(TRIAGE_JSON)], delay=1.0, timeout_s=0.1)
     with pytest.raises(f.AgentRunError) as e:
-        asyncio.run(runner.run("Triage message."))
+        run(pool, sp, db[1])
     assert e.value.kind == "timeout"
     assert runs(path)[0]["outcome"] == "failed"
 
@@ -270,8 +414,8 @@ def test_fallback_model_recorded(db, prompt):
     path, msg = db
     script = [ai(tool_calls=[call("read_message", {"message_id": msg})]),
               ai(TRIAGE_JSON, model="claude-opus-5")]
-    runner, _ = build(db, prompt, script)
-    asyncio.run(runner.run("Triage message."))
+    pool, sp, _ = build(db, prompt, script)
+    run(pool, sp, msg)
     row = runs(path)[0]
     assert row["model"] == "claude-opus-5-5,claude-opus-5"
     assert row["cost_usd"] == pytest.approx((1000 * 4 + 200 * 20 + 1000 * 5 + 200 * 25) / 1e6)
@@ -342,11 +486,11 @@ def test_real_server_tools_filtered_and_token_works(db, prompt):
                 time.sleep(0.1)
         script = [ai(tool_calls=[call("read_message", {"message_id": msg})]), ai(TRIAGE_JSON)]
         model = ScriptedModel(script=script)
-        runner = asyncio.run(f.build_agent(spec(prompt), msg, 1, db_path=path, model=model,
-                                           mcp_url=f"http://127.0.0.1:{port}/mcp"))
-        assert sorted(runner.tool_names) == ["read_claimant_summary", "read_message"]
-        asyncio.run(runner.run("Triage message."))
-        [tc] = runner.last_tool_calls
+        pool = f.AgentPool(path, f"http://127.0.0.1:{port}/mcp", model_factory=lambda s: model)
+        sp = spec(prompt)
+        out = asyncio.run(pool.run(sp, msg, 1, "Triage message."))
+        assert sorted(pool.tool_names(sp)) == ["read_claimant_summary", "read_message"]
+        [tc] = out.tool_calls
         assert not tc.error and "why is my payment lower" in tc.output
     finally:
         server.terminate()

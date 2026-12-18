@@ -21,14 +21,10 @@
 ╰──────────────────────────────────────────────────────────────────────────────╯
 
 
-[12/17/26 12:41:57] INFO     Starting MCP server 'uc-journal'   transport.py:377
+[12/18/26 13:36:23] INFO     Starting MCP server 'uc-journal'   transport.py:377
                              with transport 'http' on                           
-                             http://127.0.0.1:52281/mcp                         
-INFO:     Started server process [1705713]
+                             http://127.0.0.1:49559/mcp                         
+INFO:     Started server process [1869201]
 INFO:     Waiting for application startup.
 INFO:     Application startup complete.
-INFO:     Uvicorn running on http://127.0.0.1:52281 (Press CTRL+C to quit)
-INFO:     Shutting down
-INFO:     Waiting for application shutdown.
-INFO:     Application shutdown complete.
-INFO:     Finished server process [1705713]
+INFO:     Uvicorn running on http://127.0.0.1:49559 (Press CTRL+C to quit)

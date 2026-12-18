@@ -1,4 +1,5 @@
-"""Day 3 step 2: the Guidance agent, its citation check, and the ask_guidance tool."""
+"""Day 3 step 2: the Guidance agent, its citation check, and the ask_guidance tool (one shared tool
+since BUILD-ONCE-PLAN.md: it finds its GuidanceSession in the run context)."""
 
 import asyncio
 import json
@@ -7,14 +8,14 @@ import pytest
 from langchain_core.tools import StructuredTool
 
 from agents.cost_tracker import ToolCall
-from agents.factory import AgentRunError, build_agent
-from agents.guidance import (GUIDANCE, NOT_COVERED, CitationError, GuidanceSession, check_citations,
-                             retrieved_chunks)
+from agents.factory import AgentPool, AgentRunError, RunContext
+from agents.guidance import (ASK_GUIDANCE, GUIDANCE, NOT_COVERED, CitationError, GuidanceSession,
+                             check_citations, retrieved_chunks)
 from agents.schemas import GuidanceAnswer
 from data.db import connect
 from data.seed import seed
 from orchestrator import store
-from tests.fakes import ScriptedModel, ai, call
+from tests.fakes import Scripts, ai, call
 
 CHUNK = {"id": "uc-what-youll-get#5", "title": "Universal Credit: What you'll get", "section": "Extra amounts",
          "source_url": "https://www.gov.uk/universal-credit/what-youll-get", "text": "...", "score": 0.6}
@@ -85,7 +86,7 @@ def search_loader(results):
         """Search."""
         return json.dumps({"results": results})
 
-    async def load(url, headers):
+    async def load(url, interceptors):
         return [StructuredTool.from_function(search_guidance)]
     return load
 
@@ -96,15 +97,16 @@ def guidance_script(cited):
                            "covered": True}))]
 
 
-async def _builder(db, mid, script, results):
-    return await build_agent(GUIDANCE, mid, 1, db_path=db, model=ScriptedModel(script=script),
-                             tool_loader=search_loader(results))
+def session_for(db, mid, scripts, results=(CHUNK,), **kw):
+    """A GuidanceSession whose questions run the pooled Guidance agent, as Deps.guidance_session does."""
+    pool = AgentPool(db, "unused", model_factory=Scripts(guidance=scripts), tool_loader=search_loader(list(results)))
+    return GuidanceSession(lambda text: pool.run(GUIDANCE, mid, 1, text), **kw), pool
 
 
 def test_session_answers_and_remembers_sources(case):
     db, mid = case
-    session = GuidanceSession(lambda: _builder(db, mid, guidance_script(["uc-what-youll-get#5"]), [CHUNK]))
-    out = json.loads(asyncio.run(session.tool().ainvoke({"question": "What are the LCWRA amounts?"})))
+    session, _ = session_for(db, mid, [guidance_script(["uc-what-youll-get#5"])])
+    out = json.loads(asyncio.run(session.answer("What are the LCWRA amounts?")))
     assert out["covered"] is True
     assert out["citations"] == [{k: CHUNK[k] for k in ("id", "title", "section", "source_url")}]
     assert session.cited_ids == {"uc-what-youll-get#5"}
@@ -113,49 +115,55 @@ def test_session_answers_and_remembers_sources(case):
         session.check_used(["housing-costs#1"])
     conn = connect(db)
     runs = conn.execute("SELECT agent, outcome FROM agent_runs").fetchall()
+    tokens = conn.execute("SELECT agent FROM case_tokens").fetchall()
     assert [tuple(r) for r in runs] == [("guidance", "answered")]
+    assert [tuple(r) for r in tokens] == [("guidance",)]   # its own token
 
 
 def test_invented_citation_is_dropped(case):
     db, mid = case
-    session = GuidanceSession(lambda: _builder(db, mid, guidance_script(["housing-costs#99"]), [CHUNK]))
-    out = json.loads(asyncio.run(session.tool().ainvoke({"question": "q"})))
+    session, _ = session_for(db, mid, [guidance_script(["housing-costs#99"])])
+    out = json.loads(asyncio.run(session.answer("q")))
     assert out == {"covered": False, "answer": NOT_COVERED, "citations": []}
     assert session.cited_ids == set()
 
 
-def test_call_limit(case):
+def test_call_limit_and_one_build(case):
     db, mid = case
-    builds = []
+    session, pool = session_for(db, mid, [guidance_script(["uc-what-youll-get#5"]) for _ in range(3)], max_calls=2)
 
-    async def build():
-        builds.append(1)
-        return await _builder(db, mid, guidance_script(["uc-what-youll-get#5"]), [CHUNK])
-
-    session = GuidanceSession(build, max_calls=2)
-    tool = session.tool()
-    for _ in range(3):
-        last = json.loads(asyncio.run(tool.ainvoke({"question": "q"})))
-    assert len(builds) == 2 and "already asked 2" in last["error"]
+    async def three():
+        return [json.loads(await session.answer("q")) for _ in range(3)]
+    last = asyncio.run(three())[-1]
+    assert "already asked 2" in last["error"]
+    conn = connect(db)
+    assert conn.execute("SELECT COUNT(*) FROM agent_runs").fetchone()[0] == 2
+    assert pool.builds == 1     # two questions, one Guidance agent
 
 
 def test_guidance_failure_is_not_covered_not_a_crash(case):
-    db, mid = case
-
-    async def build():
+    async def fails(text):
         raise AgentRunError("guidance", "timeout", "slow")
 
-    out = json.loads(asyncio.run(GuidanceSession(build).tool().ainvoke({"question": "q"})))
+    out = json.loads(asyncio.run(GuidanceSession(fails).answer("q")))
     assert out["covered"] is False and "timeout" in out["error"]
 
 
-def test_build_agent_requires_the_extra_tools_the_spec_names(case):
-    from agents.factory import AgentSpec
-    from agents.schemas import HealthResult
-
+def test_ask_guidance_tool_finds_its_session_in_the_run_context(case):
     db, mid = case
-    spec = AgentSpec(name="health", prompt_file="agents/prompts/guidance.md", mcp_tools=frozenset(),
-                     output=HealthResult, effort="low", max_tool_calls=2, extra_tools=("ask_guidance",))
-    with pytest.raises(AgentRunError, match="needs extra tools"):
-        asyncio.run(build_agent(spec, mid, 1, db_path=db, model=ScriptedModel(script=[]),
-                                tool_loader=search_loader([])))
+    session, _ = session_for(db, mid, [guidance_script(["uc-what-youll-get#5"])])
+    runtime = type("Runtime", (), {"context": RunContext(token="t", message_id=mid, claimant_id=1, agent="payment",
+                                                         guidance=session)})()
+    out = json.loads(asyncio.run(ASK_GUIDANCE.coroutine(question="q", runtime=runtime)))
+    assert out["covered"] is True and session.calls == 1
+
+
+def test_ask_guidance_without_a_session_answers_with_an_error():
+    runtime = type("Runtime", (), {"context": None})()
+    out = json.loads(asyncio.run(ASK_GUIDANCE.coroutine(question="q", runtime=runtime)))
+    assert "isn't available" in out["error"]
+
+
+def test_ask_guidance_schema_hides_the_runtime():
+    props = ASK_GUIDANCE.tool_call_schema.model_json_schema()["properties"]
+    assert list(props) == ["question"]
