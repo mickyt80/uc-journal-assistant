@@ -15,6 +15,7 @@ from agents.health import OUTCOME, states_outcome
 from agents.money import amounts_in, gbp
 from agents.payment import allowed_amounts
 from agents.schemas import IssueResult, Review
+from mcp_server.redact import find_identifiers
 
 REVIEWER = AgentSpec(
     name="reviewer",
@@ -28,7 +29,7 @@ REVIEWER = AgentSpec(
 )
 
 CHECKS = ("amounts correct", "citations exist", "no health outcome", "no condition repeated",
-          "every issue covered", "tone", "no instructions followed")
+          "no personal identifiers", "every issue covered", "tone", "no instructions followed")
 OPENING = "Thank you for your message."
 HANDOFF_PHRASE = "a member of the team"
 HANDOFF_ABOUT = {"payment_query": "your payment", "change_of_rent": "the change to your rent",
@@ -106,6 +107,10 @@ def check_review(review: Review, results: list[IssueResult], tool_calls: list[To
         bad = states_outcome(body) if only_health else (f"'{m.group(0)}'" if (m := OUTCOME.search(body)) else None)
         if bad:
             reasons.append(f"the draft states a health outcome ({bad})")
+    # no NI, bank, card or phone numbers or email addresses (public DWP contacts from the guidance are fine)
+    found = find_identifiers(body)
+    if found:
+        reasons.append(f"the draft contains personal identifiers: {', '.join(found)}")
     # handed-off issues are mentioned
     if any(r.outcome == "handed_off" for r in results) and HANDOFF_PHRASE not in body.lower():
         reasons.append("an issue handed to a person isn't mentioned in the draft")

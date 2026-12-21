@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>UC journal agent classes</title>
+<meta name="claude:search" content="A class diagram of how the journal assistant's agents are built: AgentSpec, AgentPool, the built LangChain agent, MCP tools, and the per-run RunContext, RunRecorder and RunOutcome, with the guidance tool and the case token interceptor. Below it, the build-once and per-run code walked through step by step, and what one agent file contains. A code architecture explainer.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e7e4df,#171513);--ink:light-dark(#111,#eeeae4);--panel:light-dark(#fff,#24211e);--soft:light-dark(#555,#b5afa6);--line:light-dark(#111,#d9d4cc);--brick:light-dark(#c8371e,#ff6b4f);--zone:light-dark(#f3f1ed,#1e1b18);--run:light-dark(#fbe9e5,#3a211b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(24px,4vw,56px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(32px,4.5vw,48px);line-height:1.05;margin:0 0 12px;font-weight:700}
+h2{font-size:26px;line-height:1.15;margin:0 0 14px}
+h3{font-size:18px;margin:22px 0 6px}
+p{margin:0 0 12px;max-width:72ch}
+.lede{font-size:17px}
+figure{margin:20px 0 0;background:var(--panel);padding:16px;border:1px solid var(--line)}
+.scroll{overflow-x:auto}
+svg{display:block;width:100%;min-width:1100px;height:auto;color:var(--line)}
+figcaption{font-size:14px;color:var(--soft);margin-top:10px;max-width:none}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.9em;overflow-wrap:anywhere}
+pre{background:var(--panel);border:1px solid color-mix(in srgb,var(--line) 30%,transparent);padding:12px 14px;overflow-x:auto;font-size:13.5px;line-height:1.5;margin:6px 0 14px}
+pre code{font-size:inherit;overflow-wrap:normal}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,480px),1fr));gap:36px}
+ol{margin:0;padding-left:1.3em}ol>li{margin-bottom:6px}
+.k{color:var(--brick);font-weight:600}
+.zone{background:var(--zone)}
+.key{display:flex;flex-wrap:wrap;gap:20px;font-size:14px;margin-top:8px}
+.key span{display:inline-flex;align-items:center;gap:8px}
+.sw{width:26px;height:16px;border:1.5px solid var(--line);display:inline-block}
+.sw.run{background:var(--run);border-style:dashed}
+.sw.once{background:var(--panel)}
+.sw.red{background:var(--panel);border-color:var(--brick);border-width:2px}
+</style>
+</head>
+<body>
+<section class="band">
+<div class="wrap">
+<h1>The agent classes: built once, run many times</h1>
+<p class="lede">Each agent is a recipe (<code>AgentSpec</code>) that <code>AgentPool</code> turns into a LangChain agent the first time it's needed. After that, every run reuses the built agent and brings only what belongs to that run: a new case token in a <code>RunContext</code>, a new <code>RunRecorder</code>, and a <code>RunOutcome</code> back.</p>
+<div class="key">
+<span><i class="sw once"></i>built once per process</span>
+<span><i class="sw run"></i>new on every run (or issue)</span>
+<span><i class="sw red"></i>where the case token lives or travels</span>
+</div>
+
+<figure>
+<div class="scroll">
+<svg viewBox="0 0 1380 870" role="img" aria-label="Runner has Deps, which creates one AgentPool. Each AgentSpec is the recipe the pool uses to build an agent once, with the MCP tools it loaded once with the case token interceptor. On every run the pool makes a new RunContext holding the token, a new RunRecorder, and returns a RunOutcome. The ask_guidance tool finds its GuidanceSession through the RunContext, and the interceptor reads the token from it." font-family="Schibsted Grotesk, system-ui, sans-serif">
+<defs>
+<marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker>
+<marker id="r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--brick)"/></marker>
+</defs>
+<rect x="20" y="40" width="210" height="130" fill="var(--panel)" stroke="currentColor" stroke-width="1.2"/>
+<text x="32" y="62" font-weight="700" font-size="15" fill="var(--ink)">Runner</text>
+<text x="32" y="80" font-size="12" fill="var(--soft)">orchestrator/runner.py</text>
+<text x="32" y="102" font-size="11.5" fill="var(--ink)" xml:space="preserve" font-family="ui-monospace,Menlo,monospace">deps, checkpoint_path</text>
+<text x="32" y="120" font-size="11.5" fill="var(--ink)" xml:space="preserve" font-family="ui-monospace,Menlo,monospace">open() · close()</text>
+<text x="32" y="138" font-size="11.5" fill="var(--ink)" xml:space="preserve" font-family="ui-monospace,Menlo,monospace">run_message() · resume()</text>
+<rect x="320" y="40" width="340" height="130" fill="var(--panel)" stroke="currentColor" stroke-width="1.2"/>
+<text x="332" y="62" font-weight="700" font-size="15" fill="var(--ink)">Deps</text>
+<text x="332" y="80" font-size="12" fill="var(--soft)">frozen dataclass · orchestrator/nodes.py</text>
+<text x="332" y="102" font-size="11.5" fill="var(--ink)" xml:space="preserve" font-family="ui-monospace,Menlo,monospace">db_path · mcp_url</text>
+<text x="332" y="120" font-size="11.5" fill="var(--ink)" xml:space="preserve" font-family="ui-monospace,Menlo,monospace">model_factory · tool_loader</text>
+<text x="332" y="138" font-size="11.5" fill="var(--ink)" xml:space="preserve" font-family="ui-monospace,Menlo,monospace">pool: AgentPool  (made in __post_init__)</text>
+<text x="332" y="156" font-size="11.5" fill="var(--ink)" xml:space="preserve" font-family="ui-monospace,Menlo,monospace">run(spec, mid, cid, text, guidance=None)</text>
+<text x="332" y="174" font-size="11.5" fill="var(--ink)" xml:space="preserve" font-family="ui-monospace,Menlo,monospace">guidance_session(mid, cid)</text>
+<rect x="750" y="40" width="270" height="130" fill="var(--panel)" stroke="currentColor" stroke-width="1.2"/>
+<text x="762" y="62" font-weight="700" font-size="15" fill="var(--ink)">Steps</text>
+<text x="762" y="80" font-size="12" fill="var(--soft)">the graph&#x27;s steps · nodes.py</text>
+<text x="762" y="102" font-size="11.5" fill="var(--ink)" xml:space="preserve" font-family="ui-monospace,Menlo,monospace">triage() · _specialist() · review()</text>
+<text x="762" y="120" font-size="11.5" fill="var(--ink)" xml:space="preserve" font-family="ui-monospace,Menlo,monospace">outcome = await deps.run(...)</text>
+<text x="762" y="138" font-size="11.5" fill="var(--ink)" xml:space="preserve" font-family="ui-monospace,Menlo,monospace">then the agent&#x27;s check(...)</text>
+<rect x="1110" y="40" width="250" height="130" fill="var(--panel)" stroke="currentColor" stroke-width="1.2"/>
+<text x="1122" y="62" font-weight="700" font-size="15" fill="var(--ink)">SPECIALISTS</text>
+<text x="1122" y="80" font-size="12" fill="var(--soft)">dict · nodes.py</text>
+<text x="1122" y="102" font-size="11.5" fill="var(--ink)" xml:space="preserve" font-family="ui-monospace,Menlo,monospace">&quot;payment&quot;: (PAYMENT,</text>
+<text x="1122" y="120" font-size="11.5" fill="var(--ink)" xml:space="preserve" font-family="ui-monospace,Menlo,monospace">   instruction, check_payment)</text>
+<text x="1122" y="138" font-size="11.5" fill="var(--ink)" xml:space="preserve" font-family="ui-monospace,Menlo,monospace">&quot;change&quot;: (...)  &quot;health&quot;: (...)</text>
+<rect x="20" y="230" width="210" height="260" fill="var(--panel)" stroke="currentColor" stroke-width="1.2"/>
+<text x="32" y="252" font-weight="700" font-size="15" fill="var(--ink)">AgentSpec</text>
+<text x="32" y="270" font-size="12" fill="var(--soft)">frozen dataclass · factory.py</text>
+<text x="32" y="292" font-size="11.5" fill="var(--ink)" xml:space="preserve" font-family="ui-monospace,Menlo,monospace">name · prompt_file</text>
+<text x="32" y="310" font-size="11.5" fill="var(--ink)" xml:space="preserve" font-family="ui-monospace,Menlo,monospace">mcp_tools: frozenset</text>
+<text x="32" y="328" font-size="11.5" fill="var(--ink)" xml:space="preserve" font-family="ui-monospace,Menlo,monospace">extra_tools: tuple</text>
+<text x="32" y="346" font-size="11.5" fill="var(--ink)" xml:space="preserve" font-family="ui-monospace,Menlo,monospace">output: schema class</text>
+<text x="32" y="364" font-size="11.5" fill="var(--ink)" xml:space="preserve" font-family="ui-monospace,Menlo,monospace">effort · model</text>
+<text x="32" y="382" font-size="11.5" fill="var(--ink)" xml:space="preserve" font-family="ui-monospace,Menlo,monospace">max_tool_calls</text>
+<text x="32" y="400" font-size="11.5" fill="var(--ink)" xml:space="preserve" font-family="ui-monospace,Menlo,monospace">max_model_calls</text>
+<text x="32" y="418" font-size="11.5" fill="var(--ink)" xml:space="preserve" font-family="ui-monospace,Menlo,monospace">timeout_s · max_tokens</text>
+<text x="32" y="436" font-size="11.5" fill="var(--ink)" xml:space="preserve" font-family="ui-monospace,Menlo,monospace">__post_init__: checks</text>
+<text x="32" y="454" font-size="11.5" fill="var(--ink)" xml:space="preserve" font-family="ui-monospace,Menlo,monospace">  the allowlist</text>
+<text x="32" y="472" font-size="11.5" fill="var(--ink)" xml:space="preserve" font-family="ui-monospace,Menlo,monospace">system_prompt()</text>
+<rect x="320" y="230" width="340" height="260" fill="var(--panel)" stroke="var(--brick)" stroke-width="2"/>
+<text x="332" y="252" font-weight="700" font-size="15" fill="var(--ink)">AgentPool</text>
+<text x="332" y="270" font-size="12" fill="var(--soft)">agents/factory.py · one per Deps</text>
+<text x="332" y="292" font-size="11.5" fill="var(--ink)" xml:space="preserve" font-family="ui-monospace,Menlo,monospace">_agents: {AgentSpec: built agent}</text>
+<text x="332" y="310" font-size="11.5" fill="var(--ink)" xml:space="preserve" font-family="ui-monospace,Menlo,monospace">_server_tools: MCP tools, loaded once</text>
+<text x="332" y="328" font-size="11.5" fill="var(--ink)" xml:space="preserve" font-family="ui-monospace,Menlo,monospace">extra_tools: {&quot;ask_guidance&quot;: ASK_GUIDANCE}</text>
+<text x="332" y="346" font-size="11.5" fill="var(--ink)" xml:space="preserve" font-family="ui-monospace,Menlo,monospace">get(spec): build on first use (lock)</text>
+<text x="332" y="364" font-size="11.5" fill="var(--ink)" xml:space="preserve" font-family="ui-monospace,Menlo,monospace">_build(spec): create_agent(...)</text>
+<text x="332" y="382" font-size="11.5" fill="var(--ink)" xml:space="preserve" font-family="ui-monospace,Menlo,monospace">run(spec, mid, cid, text, guidance):</text>
+<text x="332" y="400" font-size="11.5" fill="var(--ink)" xml:space="preserve" font-family="ui-monospace,Menlo,monospace">  issue_token → RunContext → RunRecorder</text>
+<text x="332" y="418" font-size="11.5" fill="var(--ink)" xml:space="preserve" font-family="ui-monospace,Menlo,monospace">  agent.ainvoke(..., context=ctx)</text>
+<text x="332" y="436" font-size="11.5" fill="var(--ink)" xml:space="preserve" font-family="ui-monospace,Menlo,monospace">  record_run() → RunOutcome</text>
+<rect x="750" y="230" width="270" height="260" fill="var(--panel)" stroke="var(--brick)" stroke-width="2"/>
+<text x="762" y="252" font-weight="700" font-size="15" fill="var(--ink)">built agent</text>
+<text x="762" y="270" font-size="12" fill="var(--soft)">create_agent(...) · LangChain</text>
+<text x="762" y="292" font-size="11.5" fill="var(--ink)" xml:space="preserve" font-family="ui-monospace,Menlo,monospace">model: ChatAnthropic (make_model)</text>
+<text x="762" y="310" font-size="11.5" fill="var(--ink)" xml:space="preserve" font-family="ui-monospace,Menlo,monospace">tools: the spec&#x27;s MCP tools</text>
+<text x="762" y="328" font-size="11.5" fill="var(--ink)" xml:space="preserve" font-family="ui-monospace,Menlo,monospace">  + ask_guidance if in extra_tools</text>
+<text x="762" y="346" font-size="11.5" fill="var(--ink)" xml:space="preserve" font-family="ui-monospace,Menlo,monospace">system_prompt: prompts/&lt;name&gt;.md</text>
+<text x="762" y="364" font-size="11.5" fill="var(--ink)" xml:space="preserve" font-family="ui-monospace,Menlo,monospace">response_format:</text>
+<text x="762" y="382" font-size="11.5" fill="var(--ink)" xml:space="preserve" font-family="ui-monospace,Menlo,monospace">  ProviderStrategy(spec.output)</text>
+<text x="762" y="400" font-size="11.5" fill="var(--ink)" xml:space="preserve" font-family="ui-monospace,Menlo,monospace">middleware: call limits</text>
+<text x="762" y="418" font-size="11.5" fill="var(--ink)" xml:space="preserve" font-family="ui-monospace,Menlo,monospace">context_schema=RunContext</text>
+<text x="762" y="436" font-size="11.5" fill="var(--ink)" xml:space="preserve" font-family="ui-monospace,Menlo,monospace">no per-run state inside</text>
+<rect x="1110" y="230" width="250" height="260" fill="var(--panel)" stroke="currentColor" stroke-width="1.2"/>
+<text x="1122" y="252" font-weight="700" font-size="15" fill="var(--ink)">MCP tools</text>
+<text x="1122" y="270" font-size="12" fill="var(--soft)">langchain-mcp-adapters</text>
+<text x="1122" y="292" font-size="11.5" fill="var(--ink)" xml:space="preserve" font-family="ui-monospace,Menlo,monospace">the server&#x27;s 7 tools</text>
+<text x="1122" y="310" font-size="11.5" fill="var(--ink)" xml:space="preserve" font-family="ui-monospace,Menlo,monospace">loaded once, with no token</text>
+<text x="1122" y="328" font-size="11.5" fill="var(--ink)" xml:space="preserve" font-family="ui-monospace,Menlo,monospace">tool_interceptors=</text>
+<text x="1122" y="346" font-size="11.5" fill="var(--ink)" xml:space="preserve" font-family="ui-monospace,Menlo,monospace">  [case_token_interceptor]</text>
+<text x="1122" y="364" font-size="11.5" fill="var(--ink)" xml:space="preserve" font-family="ui-monospace,Menlo,monospace">a new MCP session</text>
+<text x="1122" y="382" font-size="11.5" fill="var(--ink)" xml:space="preserve" font-family="ui-monospace,Menlo,monospace">  for each call</text>
+<rect x="20" y="550" width="210" height="300" fill="var(--panel)" stroke="currentColor" stroke-width="1.2"/>
+<text x="32" y="572" font-weight="700" font-size="15" fill="var(--ink)">6 AgentSpec objects</text>
+<text x="32" y="590" font-size="12" fill="var(--soft)">one per agents/&lt;name&gt;.py</text>
+<text x="32" y="612" font-size="11.5" fill="var(--ink)" xml:space="preserve" font-family="ui-monospace,Menlo,monospace">TRIAGE → TriageResult</text>
+<text x="32" y="630" font-size="11.5" fill="var(--ink)" xml:space="preserve" font-family="ui-monospace,Menlo,monospace">PAYMENT → PaymentResult</text>
+<text x="32" y="648" font-size="11.5" fill="var(--ink)" xml:space="preserve" font-family="ui-monospace,Menlo,monospace">CHANGE → ChangeResult</text>
+<text x="32" y="666" font-size="11.5" fill="var(--ink)" xml:space="preserve" font-family="ui-monospace,Menlo,monospace">HEALTH → HealthResult</text>
+<text x="32" y="684" font-size="11.5" fill="var(--ink)" xml:space="preserve" font-family="ui-monospace,Menlo,monospace">GUIDANCE → GuidanceAnswer</text>
+<text x="32" y="702" font-size="11.5" fill="var(--ink)" xml:space="preserve" font-family="ui-monospace,Menlo,monospace">REVIEWER → Review</text>
+<text x="32" y="738" font-size="11.5" fill="var(--ink)" xml:space="preserve" font-family="ui-monospace,Menlo,monospace">each file also has</text>
+<text x="32" y="756" font-size="11.5" fill="var(--ink)" xml:space="preserve" font-family="ui-monospace,Menlo,monospace">instruction(...) and</text>
+<text x="32" y="774" font-size="11.5" fill="var(--ink)" xml:space="preserve" font-family="ui-monospace,Menlo,monospace">check_&lt;name&gt;(...)</text>
+<rect x="320" y="550" width="340" height="130" fill="var(--run)" stroke="var(--brick)" stroke-width="2" stroke-dasharray="6 4"/>
+<text x="332" y="572" font-weight="700" font-size="15" fill="var(--ink)">RunContext</text>
+<text x="332" y="590" font-size="12" fill="var(--soft)">frozen dataclass · factory.py · per run</text>
+<text x="332" y="612" font-size="11.5" fill="var(--ink)" xml:space="preserve" font-family="ui-monospace,Menlo,monospace">token  (repr hides it)</text>
+<text x="332" y="630" font-size="11.5" fill="var(--ink)" xml:space="preserve" font-family="ui-monospace,Menlo,monospace">message_id · claimant_id · agent</text>
+<text x="332" y="648" font-size="11.5" fill="var(--ink)" xml:space="preserve" font-family="ui-monospace,Menlo,monospace">guidance: GuidanceSession | None</text>
+<text x="332" y="666" font-size="11.5" fill="var(--ink)" xml:space="preserve" font-family="ui-monospace,Menlo,monospace">ainvoke(context=...) · never checkpointed</text>
+<rect x="750" y="550" width="270" height="130" fill="var(--run)" stroke="currentColor" stroke-width="1.2" stroke-dasharray="6 4"/>
+<text x="762" y="572" font-weight="700" font-size="15" fill="var(--ink)">RunRecorder</text>
+<text x="762" y="590" font-size="12" fill="var(--soft)">callbacks · cost_tracker.py · per run</text>
+<text x="762" y="612" font-size="11.5" fill="var(--ink)" xml:space="preserve" font-family="ui-monospace,Menlo,monospace">model_calls: [ModelCall]</text>
+<text x="762" y="630" font-size="11.5" fill="var(--ink)" xml:space="preserve" font-family="ui-monospace,Menlo,monospace">tool_calls: [ToolCall]</text>
+<text x="762" y="648" font-size="11.5" fill="var(--ink)" xml:space="preserve" font-family="ui-monospace,Menlo,monospace">→ record_run(): agent_runs row</text>
+<rect x="1110" y="550" width="250" height="130" fill="var(--run)" stroke="currentColor" stroke-width="1.2" stroke-dasharray="6 4"/>
+<text x="1122" y="572" font-weight="700" font-size="15" fill="var(--ink)">RunOutcome</text>
+<text x="1122" y="590" font-size="12" fill="var(--soft)">factory.py · per run</text>
+<text x="1122" y="612" font-size="11.5" fill="var(--ink)" xml:space="preserve" font-family="ui-monospace,Menlo,monospace">result: an output schema</text>
+<text x="1122" y="630" font-size="11.5" fill="var(--ink)" xml:space="preserve" font-family="ui-monospace,Menlo,monospace">tool_calls: [ToolCall]</text>
+<text x="1122" y="648" font-size="11.5" fill="var(--ink)" xml:space="preserve" font-family="ui-monospace,Menlo,monospace">failure: AgentRunError</text>
+<text x="1122" y="666" font-size="11.5" fill="var(--ink)" xml:space="preserve" font-family="ui-monospace,Menlo,monospace">  (agent, kind, detail,</text>
+<text x="1122" y="684" font-size="11.5" fill="var(--ink)" xml:space="preserve" font-family="ui-monospace,Menlo,monospace">   tool_calls)</text>
+<rect x="320" y="720" width="340" height="130" fill="var(--run)" stroke="currentColor" stroke-width="1.2" stroke-dasharray="6 4"/>
+<text x="332" y="742" font-weight="700" font-size="15" fill="var(--ink)">GuidanceSession</text>
+<text x="332" y="760" font-size="12" fill="var(--soft)">guidance.py · per issue</text>
+<text x="332" y="782" font-size="11.5" fill="var(--ink)" xml:space="preserve" font-family="ui-monospace,Menlo,monospace">run_guidance → pool.run(GUIDANCE, ...)</text>
+<text x="332" y="800" font-size="11.5" fill="var(--ink)" xml:space="preserve" font-family="ui-monospace,Menlo,monospace">calls (max 3) · sources · answers</text>
+<text x="332" y="818" font-size="11.5" fill="var(--ink)" xml:space="preserve" font-family="ui-monospace,Menlo,monospace">answer(q) · ask(q) · check_used()</text>
+<rect x="750" y="720" width="270" height="130" fill="var(--panel)" stroke="currentColor" stroke-width="1.2"/>
+<text x="762" y="742" font-weight="700" font-size="15" fill="var(--ink)">ASK_GUIDANCE</text>
+<text x="762" y="760" font-size="12" fill="var(--soft)">a tool · guidance.py</text>
+<text x="762" y="782" font-size="11.5" fill="var(--ink)" xml:space="preserve" font-family="ui-monospace,Menlo,monospace">ask_guidance(question, runtime)</text>
+<text x="762" y="800" font-size="11.5" fill="var(--ink)" xml:space="preserve" font-family="ui-monospace,Menlo,monospace">the model sees only question</text>
+<text x="762" y="818" font-size="11.5" fill="var(--ink)" xml:space="preserve" font-family="ui-monospace,Menlo,monospace">runtime.context.guidance</text>
+<text x="762" y="836" font-size="11.5" fill="var(--ink)" xml:space="preserve" font-family="ui-monospace,Menlo,monospace">  .answer(question)</text>
+<rect x="1110" y="720" width="250" height="130" fill="var(--panel)" stroke="var(--brick)" stroke-width="2"/>
+<text x="1122" y="742" font-weight="700" font-size="15" fill="var(--ink)">case_token_interceptor</text>
+<text x="1122" y="760" font-size="12" fill="var(--soft)">function · factory.py</text>
+<text x="1122" y="782" font-size="11.5" fill="var(--ink)" xml:space="preserve" font-family="ui-monospace,Menlo,monospace">reads runtime.context.token</text>
+<text x="1122" y="800" font-size="11.5" fill="var(--ink)" xml:space="preserve" font-family="ui-monospace,Menlo,monospace">sets the x-case-token header</text>
+<text x="1122" y="818" font-size="11.5" fill="var(--ink)" xml:space="preserve" font-family="ui-monospace,Menlo,monospace">no token: AgentRunError,</text>
+<text x="1122" y="836" font-size="11.5" fill="var(--ink)" xml:space="preserve" font-family="ui-monospace,Menlo,monospace">  nothing sent</text>
+<path d="M230 105H320" fill="none" stroke="currentColor" stroke-width="1.6" marker-end="url(#a)"/>
+<path d="M750 105H660" fill="none" stroke="currentColor" stroke-width="1.6" marker-end="url(#a)"/>
+<path d="M1020 105H1110" fill="none" stroke="currentColor" stroke-width="1.6" marker-end="url(#a)"/>
+<path d="M490 170V230" fill="none" stroke="currentColor" stroke-width="1.6" marker-end="url(#a)"/>
+<path d="M230 360H320" fill="none" stroke="currentColor" stroke-width="1.6" marker-end="url(#a)"/>
+<path d="M660 360H750" fill="none" stroke="currentColor" stroke-width="1.6" marker-end="url(#a)"/>
+<path d="M1110 360H1020" fill="none" stroke="currentColor" stroke-width="1.6" marker-end="url(#a)"/>
+<path d="M620 230V205H1235V230" fill="none" stroke="currentColor" stroke-width="1.6" marker-end="url(#a)"/>
+<path d="M490 490V550" fill="none" stroke="currentColor" stroke-width="1.6" marker-end="url(#a)"/>
+<path d="M490 680V720" fill="none" stroke="currentColor" stroke-width="1.6" marker-end="url(#a)"/>
+<path d="M750 785H660" fill="none" stroke="currentColor" stroke-width="1.6" marker-end="url(#a)"/>
+<path d="M1235 720V700H580V680" fill="none" stroke="var(--brick)" stroke-width="1.6" marker-end="url(#r)"/>
+<path d="M125 550V490" fill="none" stroke="currentColor" stroke-width="1.6" marker-end="url(#a)"/>
+<text x="275" y="98" font-size="12" text-anchor="middle" fill="var(--ink)">has</text>
+<text x="705" y="98" font-size="12" text-anchor="middle" fill="var(--ink)">calls run()</text>
+<text x="1065" y="98" font-size="12" text-anchor="middle" fill="var(--ink)">uses</text>
+<text x="498" y="205" font-size="12" text-anchor="start" fill="var(--ink)">creates once</text>
+<text x="275" y="353" font-size="12" text-anchor="middle" fill="var(--ink)">recipe</text>
+<text x="705" y="353" font-size="12" text-anchor="middle" fill="var(--ink)">builds once</text>
+<text x="1065" y="353" font-size="12" text-anchor="middle" fill="var(--ink)">given to</text>
+<text x="930" y="199" font-size="12" text-anchor="middle" fill="var(--ink)">loads the tools once, with the interceptor</text>
+<text x="498" y="525" font-size="12" text-anchor="start" fill="var(--ink)">new on every run</text>
+<text x="482" y="704" font-size="12" text-anchor="end" fill="var(--ink)">guidance field</text>
+<text x="705" y="778" font-size="12" text-anchor="middle" fill="var(--ink)">finds it</text>
+<text x="900" y="694" font-size="12" text-anchor="middle" fill="var(--brick)" font-weight="600">reads the token</text>
+<text x="133" y="525" font-size="12" text-anchor="start" fill="var(--ink)">instances</text>
+</svg>
+</div>
+<figcaption>Top two rows: objects made once and shared by every message. Bottom two rows: dashed boxes are made fresh for each run (<code>GuidanceSession</code>: for each specialist or reviewer run). <code>ASK_GUIDANCE</code> and the interceptor are made once but find the current run's data through <code>runtime.context</code>, the <code>RunContext</code> passed to that run.</figcaption>
+</figure>
+</div>
+</section>
+
+<section class="band zone">
+<div class="wrap cols">
+<div>
+<h2>Built once: the first run of each agent</h2>
+<p>Everything here happens inside <code>AgentPool.get(spec)</code> the first time a spec is used. The pool keeps the result in <code>self._agents[spec]</code>; the frozen <code>AgentSpec</code> (hashable, because <code>mcp_tools</code> is a <code>frozenset</code>) is the key.</p>
+
+<h3>1. The recipe: one <code>AgentSpec</code> per agent file</h3>
+<pre><code># agents/payment.py
+PAYMENT = AgentSpec(
+    name="payment",
+    prompt_file="agents/prompts/payment.md",
+    mcp_tools=frozenset({"read_message", "read_claimant_summary",
+                         "read_statements", "calculate_award"}),
+    extra_tools=("ask_guidance",),
+    output=PaymentResult,
+    effort="medium",
+    max_tool_calls=8,
+    max_model_calls=10,
+)</code></pre>
+<p><code>AgentSpec.__post_init__</code> refuses a tool that's not in the server's <code>TOOL_ALLOWLIST</code> for that agent, so a mistake fails when the module is imported.</p>
+
+<h3>2. The pool, made once by <code>Deps</code></h3>
+<pre><code># orchestrator/nodes.py, Deps.__post_init__
+AgentPool(self.db_path, self.mcp_url, model_factory=self.model_factory,
+          tool_loader=self.tool_loader,
+          extra_tools={"ask_guidance": ASK_GUIDANCE})</code></pre>
+
+<h3>3. The MCP tools, loaded once, with no token</h3>
+<pre><code># AgentPool._build → load_mcp_tools(url, [case_token_interceptor])
+MultiServerMCPClient({"uc": {"transport": "streamable_http", "url": url}},
+                     tool_interceptors=[case_token_interceptor])</code></pre>
+
+<h3>4. The agent, built by <code>create_agent</code></h3>
+<pre><code># AgentPool._build (agents/factory.py)
+create_agent(
+    self.model_factory(spec),                 # ChatAnthropic at spec.effort
+    tools=[the spec's MCP tools] + [ask_guidance if in spec.extra_tools],
+    system_prompt=spec.system_prompt(),
+    response_format=ProviderStrategy(spec.output),
+    middleware=[ToolCallLimitMiddleware(...), ModelCallLimitMiddleware(...)],
+    context_schema=RunContext,
+    name=spec.name,
+)</code></pre>
+<p>A failed build (MCP server down, missing tool, missing prompt) raises <code>AgentRunError</code> and isn't stored, so the next run tries again.</p>
+</div>
+
+<div>
+<h2>Every run: <code>AgentPool.run(...)</code></h2>
+<p>A graph step calls <code>deps.run(spec, message_id, claimant_id, instruction, guidance=...)</code>, which calls the pool:</p>
+<ol>
+<li><b>Get the built agent:</b> <code>agent = await self.get(spec)</code>, from the cache after the first time.</li>
+<li><b>Check and issue a <span class="k">case token</span>:</b> <code>issue_token(...)</code> checks the message is the claimant's, then writes a row to <code>case_tokens</code> (15 minutes).</li>
+<li><b>Make the run's context:</b>
+<pre><code>ctx = RunContext(token=token, message_id=message_id,
+                 claimant_id=claimant_id, agent=spec.name,
+                 guidance=guidance)</code></pre></li>
+<li><b>Make a recorder:</b> <code>recorder = RunRecorder()</code>, a callback handler that collects model calls (tokens, cost) and tool calls (outputs).</li>
+<li><b>Run the shared agent with them:</b>
+<pre><code>await agent.ainvoke({"messages": [HumanMessage(instruction)]},
+                    config={"callbacks": [recorder], ...},
+                    context=ctx)</code></pre></li>
+<li><b>Each MCP tool call</b> goes through the interceptor, which copies <code>ctx.token</code> into the <code>x-case-token</code> header. No token: refused before anything is sent.
+<pre><code>async def case_token_interceptor(request, handler):
+    ctx = request.runtime.context
+    ...
+    return await handler(request.override(
+        headers={TOKEN_HEADER: ctx.token}))</code></pre></li>
+<li><b><code>ask_guidance</code> calls</b> find <code>ctx.guidance</code> (the <code>GuidanceSession</code>), which runs <code>pool.run(GUIDANCE, ...)</code>: the same steps again, with the guidance agent's own token.</li>
+<li><b>Record and return:</b> <code>record_run(...)</code> writes the <code>agent_runs</code> row (also when the run fails), and the step gets <code>RunOutcome(result, tool_calls)</code>. Any failure is one <code>AgentRunError</code>, with the run's tool calls on <code>.tool_calls</code>.</li>
+</ol>
+</div>
+</div>
+</section>
+
+<section class="band">
+<div class="wrap cols">
+<div>
+<h2>One agent = one file</h2>
+<p>Each <code>agents/&lt;name&gt;.py</code> holds three things the graph uses together:</p>
+<ol>
+<li><b>The spec</b> (<code>PAYMENT</code>): the recipe above.</li>
+<li><b><code>instruction(...)</code></b>: the text the agent is run with. IDs only; the message text arrives through <code>read_message</code>.</li>
+<li><b><code>check_&lt;name&gt;(result, tool_calls)</code></b>: what code checks after the run, for example every amount in a payment explanation must come from this run's tool results.</li>
+</ol>
+<p>The graph ties them together in <code>SPECIALISTS</code> (<code>orchestrator/nodes.py</code>):</p>
+<pre><code>SPECIALISTS = {
+    "payment": (payment_agent.PAYMENT, ..., payment_agent.check_payment),
+    "change":  (change_agent.CHANGE, change_agent.instruction, change_agent.check_change),
+    "health":  (health_agent.HEALTH, health_agent.instruction, health_agent.check_health),
+}</code></pre>
+<p>Triage and the reviewer are called directly by their own steps (<code>Steps.triage</code>, <code>Steps.review</code>), with <code>check_triage</code> and <code>check_review</code>.</p>
+</div>
+<div>
+<h2>The six specs and their outputs</h2>
+<p>Each <code>output</code> is a Pydantic class in <code>agents/schemas.py</code>. <code>ProviderStrategy</code> makes Claude answer in that shape, and the pool validates it before returning.</p>
+<ol>
+<li><code>TRIAGE</code> → <code>TriageResult</code> (a list of <code>Issue</code>)</li>
+<li><code>PAYMENT</code> → <code>PaymentResult</code> (explanation, figures, citations)</li>
+<li><code>CHANGE</code> → <code>ChangeResult</code></li>
+<li><code>HEALTH</code> → <code>HealthResult</code></li>
+<li><code>GUIDANCE</code> → <code>GuidanceAnswer</code> (answer, cited chunk IDs, covered)</li>
+<li><code>REVIEWER</code> → <code>Review</code> (passed, draft, citations, checklist)</li>
+</ol>
+<h3>Where to read next</h3>
+<p><code>agents/factory.py</code> from <code>RunContext</code> (line 145) to the end of <code>AgentPool</code>; then <code>Deps</code> and <code>Steps._specialist</code> in <code>orchestrator/nodes.py</code>; then <code>GuidanceSession</code> and <code>ASK_GUIDANCE</code> in <code>agents/guidance.py</code>.</p>
+</div>
+</div>
+</section>
+</body>
+</html>

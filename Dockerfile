@@ -1,6 +1,6 @@
 # One image for the MCP server, the API and screens, and the evaluation (DAY5-IMPLEMENTATION.md section 1).
 # Each Compose service runs a different command from it. No Node: ui/static/ is built and committed.
-FROM python:3.13-slim
+FROM docker.io/library/python:3.13-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \

@@ -27,6 +27,7 @@ from agents.guidance import ASK_GUIDANCE, GUIDANCE, GuidanceSession
 from agents.schemas import CheckResult, Decision, Issue, IssueResult, Review
 from config.settings import settings
 from data.db import connect
+from mcp_server.redact import masked_message
 from orchestrator import store
 from orchestrator.state import BranchInput, CaseState
 
@@ -122,7 +123,10 @@ class Steps:
             if msg["claimant_id"] != state["claimant_id"]:
                 raise ValueError("message belongs to another claimant")
             store.set_status(conn, msg["id"], "received")
-            return {"message_text": msg["body"], "status": "received", "error": None}
+            # masked as the agents see it: the triage quote check compares against what the model read,
+            # and no identifier reaches the checkpoint or issues.quoted_span
+            return {"message_text": masked_message(conn, msg["body"], msg["claimant_id"]).text,
+                    "status": "received", "error": None}
         finally:
             conn.close()
 

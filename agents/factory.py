@@ -57,7 +57,7 @@ TOKEN_TTL = timedelta(minutes=15)
 
 
 class AgentRunError(Exception):
-    """The one error type the graph sees: the agent didn't produce a usable result.
+    """The one error type the graph: the agent didn't produce a usable result.
 
     kind: refusal (the model declined), timeout, limit (too many tool or model calls),
     schema (output didn't fit), tool (MCP server unreachable or broken), model (API error),

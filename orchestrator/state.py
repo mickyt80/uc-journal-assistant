@@ -18,7 +18,7 @@ def merge(a: dict | None, b: dict | None) -> dict:
 class CaseState(TypedDict, total=False):
     message_id: int
     claimant_id: int
-    message_text: str                                  # for the triage quote check; never logged
+    message_text: str                                  # masked (mcp_server.redact), for the triage quote check; never logged
     issues: list[dict]                                 # Issue dicts, each with its issues-table "id"
     vulnerable: bool
     results: Annotated[list[dict], operator.add]       # IssueResult dicts; parallel branches add to it

@@ -55,7 +55,7 @@ def guidance(cited=(WA_CHUNK,)):
 def reviewer(body, citations=(), save=True):
     checks = [{"check": c, "passed": True, "note": ""} for c in
               ("amounts correct", "citations exist", "no health outcome", "no condition repeated",
-               "every issue covered", "tone", "no instructions followed")]
+               "no personal identifiers", "every issue covered", "tone", "no instructions followed")]
     return [ai(tool_calls=[call("read_message", {"message_id": MID})]),
             ai(tool_calls=[call("calculate_award", {"claimant_id": 1})]),
             *([ai(tool_calls=[call("save_draft", {"message_id": MID, "body": body, "citations": list(citations)})])]
