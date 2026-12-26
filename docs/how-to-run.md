@@ -147,6 +147,9 @@ in `orchestrator/checkpoints.sqlite`: start again and they are still waiting.
 | `UCJ_EMBED_MODEL_DIR` | Chroma's cache | the embedding model folder |
 | `UCJ_ROOT_PATH` | (none) | the address prefix when the app is behind a proxy that strips it, for example `/proxy/8000` |
 | `UCJ_PREFIX_REDIRECTS` | off | `1`: put the prefix on redirects too. Leave off for the lab proxy, which adds it to redirects itself |
+| `PHOENIX_COLLECTOR_ENDPOINT` | (none: tracing off) | where to send traces, for example `http://localhost:6006/v1/traces` ([phoenix-notes.md](phoenix-notes.md)) |
+| `PHOENIX_API_KEY` | `PHOENIX_ADMIN_SECRET` | the key traces are sent with |
+| `OPENINFERENCE_HIDE_INPUTS`, `OPENINFERENCE_HIDE_OUTPUTS` | off | `true`: keep prompt and reply text out of the traces |
 
 To try things without touching your main database:
 
@@ -172,11 +175,16 @@ docker compose down -v             # stop and delete the data: the next up is a 
 | `init` | creates the database and the guidance store if missing, then stops | yes |
 | `mcp` | MCP server, internal only | yes |
 | `app` | API and screens on port 8000 | yes |
+| `phoenix` | Arize Phoenix: traces of every message, on `http://localhost:6006/` (this machine only) | yes |
 | `demo` | reset and send the demo messages | no: `docker compose run --rm demo` |
 | `eval` | the measurement | no: `docker compose run --rm eval` |
 
 The API key comes from `.env` next to `docker-compose.yml`. The database and checkpoints are in the
-`db` volume, the guidance store in `chroma`.
+`db` volume, the guidance store in `chroma`, the traces in `phoenix`.
+
+Phoenix needs three secrets in `.env` before the first `up` (Compose stops and says so if they are
+missing): `python scripts/phoenix_secrets.py` adds them. Log in to Phoenix as `admin@localhost` with
+the password in `.env` (`PHOENIX_DEFAULT_ADMIN_INITIAL_PASSWORD`). See [phoenix-notes.md](phoenix-notes.md).
 
 ## Use the screens
 

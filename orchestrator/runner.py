@@ -35,6 +35,7 @@ from pydantic import BaseModel
 
 from agents.schemas import Decision, Issue, Review
 from config.settings import PROJECT_ROOT
+from config.tracing import trace_attributes
 from orchestrator import store
 from orchestrator.graph import build_graph
 from orchestrator.nodes import Deps
@@ -120,8 +121,9 @@ class Runner:
         if msg is None:
             raise ValueError(f"message {message_id} not found")
         async with self._graph() as graph:
-            await graph.ainvoke({"message_id": message_id, "claimant_id": msg["claimant_id"]},
-                                self._config(message_id))
+            with trace_attributes(message_id):
+                await graph.ainvoke({"message_id": message_id, "claimant_id": msg["claimant_id"]},
+                                    self._config(message_id))
             return await self._snapshot(graph, message_id)
 
     async def show(self, message_id: int) -> StartResult:
@@ -154,7 +156,8 @@ class Runner:
                     raise NotPaused(f"message {message_id} already has a decision")
             finally:
                 conn.close()
-            out = await graph.ainvoke(Command(resume=decision.model_dump()), self._config(message_id))
+            with trace_attributes(message_id):
+                out = await graph.ainvoke(Command(resume=decision.model_dump()), self._config(message_id))
             return out.get("status", "unknown")
 
 

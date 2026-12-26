@@ -23,6 +23,10 @@ langchain-chroma
 langchain-huggingface
 chromadb
 
+# Tracing to Arize Phoenix (config/tracing.py; the Phoenix server is its own container)
+arize-phoenix-otel==0.17.4
+openinference-instrumentation-langchain==0.1.94
+
 # Configuration and tests
 python-dotenv
 pytest
