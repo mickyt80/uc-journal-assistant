@@ -4,6 +4,9 @@
 # Demo:            docker compose run --rm demo
 # Measurement:     docker compose run --rm eval            (CI set, once: about $4)
 #                  docker compose run --rm eval --pipeline graph --repeats 3   (full set: about $45)
+# Tracing:         Phoenix at http://localhost:6006/ (log in as admin@localhost). Needs PHOENIX_SECRET,
+#                  PHOENIX_ADMIN_SECRET and PHOENIX_DEFAULT_ADMIN_INITIAL_PASSWORD in .env:
+#                  python scripts/phoenix_secrets.py adds them. See docs/phoenix-notes.md.
 
 x-common: &common
   build: .
@@ -19,6 +22,10 @@ x-common: &common
     MCP_SERVER_PORT: "8765"
     # Behind a proxy that serves the app under a path: UCJ_ROOT_PATH=/proxy/8000 docker compose up -d
     UCJ_ROOT_PATH: ${UCJ_ROOT_PATH:-}
+    # Traces of every graph run, model call and tool call go to Phoenix (config/tracing.py).
+    # The key is PHOENIX_ADMIN_SECRET from .env. Fixed here: a localhost endpoint in .env (for runs
+    # outside containers) would be wrong inside one.
+    PHOENIX_COLLECTOR_ENDPOINT: http://phoenix:6006/v1/traces
 
 services:
   init:
@@ -51,10 +58,33 @@ services:
     depends_on:
       mcp:
         condition: service_healthy
+      phoenix:
+        condition: service_started   # traces only: the app runs even if Phoenix stops later
     volumes:
       - db:/data
     ports:
       - "8000:8000"
+
+  # Arize Phoenix: traces of every message. Its own image, non-root. Authentication is on (Phoenix's
+  # default for a container): the app sends traces with PHOENIX_ADMIN_SECRET, people log in to the UI.
+  # Published on this machine only (127.0.0.1). Behind the lab proxy: PHOENIX_ROOT_PATH=/proxy/6006
+  phoenix:
+    image: docker.io/arizephoenix/phoenix:23.2.0-nonroot
+    environment:
+      PHOENIX_WORKING_DIR: /mnt/data
+      PHOENIX_SECRET: ${PHOENIX_SECRET:?run python scripts/phoenix_secrets.py (docs/phoenix-notes.md)}
+      PHOENIX_ADMIN_SECRET: ${PHOENIX_ADMIN_SECRET:?run python scripts/phoenix_secrets.py (docs/phoenix-notes.md)}
+      PHOENIX_DEFAULT_ADMIN_INITIAL_PASSWORD: ${PHOENIX_DEFAULT_ADMIN_INITIAL_PASSWORD:?run python scripts/phoenix_secrets.py}
+      PHOENIX_HOST_ROOT_PATH: ${PHOENIX_ROOT_PATH:-}
+    volumes:
+      - phoenix:/mnt/data
+    ports:
+      - "127.0.0.1:6006:6006"
+    healthcheck:
+      test: ["CMD", "/usr/bin/python3.13", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:6006/healthz', timeout=2)"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
 
   demo:
     <<: *common
@@ -76,6 +106,8 @@ services:
     depends_on:
       init:
         condition: service_completed_successfully
+      phoenix:
+        condition: service_started
     volumes:
       - chroma:/app/rag/chroma_store
       - ./eval/results:/app/eval/results
@@ -83,3 +115,4 @@ services:
 volumes:
   db: {}
   chroma: {}
+  phoenix: {}

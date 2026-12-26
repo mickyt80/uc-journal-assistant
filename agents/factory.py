@@ -44,6 +44,7 @@ from pydantic import BaseModel, ValidationError
 
 from agents.cost_tracker import RunRecorder, ToolCall, record_run
 from config.settings import PROJECT_ROOT, settings
+from config.tracing import setup_tracing, trace_attributes
 from data.db import connect
 from mcp_server.guards import AGENTS, TOKEN_HEADER, TOOL_ALLOWLIST, issue_case_token
 
@@ -199,6 +200,7 @@ class AgentPool:
         self._server_tools: list[BaseTool] | None = None
         self._loop: asyncio.AbstractEventLoop | None = None
         self._lock: asyncio.Lock | None = None
+        setup_tracing()                       # Phoenix, if PHOENIX_COLLECTOR_ENDPOINT is set (once per process)
 
     def _this_loop(self) -> asyncio.Lock:
         loop = asyncio.get_running_loop()
@@ -277,7 +279,8 @@ class AgentPool:
         start = time.perf_counter()
         outcome = "failed"
         try:
-            result = await self._invoke(spec, agent, ctx, instruction, recorder)
+            with trace_attributes(message_id, spec.name):
+                result = await self._invoke(spec, agent, ctx, instruction, recorder)
             outcome = "answered"
             return RunOutcome(result=result, tool_calls=list(recorder.tool_calls))
         except AgentRunError as e:
